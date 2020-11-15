@@ -1,0 +1,15 @@
+*.egg-info
+*.pyc
+*.directory
+*.save
+
+#KDE files
+*.kate-swp
+*.backup
+
+# VSC files
+.vscode/
+
+#virtual environments
+.venv
+
