@@ -18,8 +18,8 @@ class ParserTestCase(unittest.TestCase):
         #TODO: Do checks rather than just print this.
         print(tree.pretty())
 
-    def test_method_chain(self):
-        '''Parse methods chained together in different ways.'''
+    def test_module_chain(self):
+        '''Parse modules chained together in different ways.'''
         tree = self.parser.parse('foo(a,b)bar();')
         tree2 = self.parser.parse('foo(a,b){bar();}')
         self.assertEqual(tree,tree2)

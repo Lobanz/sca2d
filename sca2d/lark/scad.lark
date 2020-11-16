@@ -3,17 +3,17 @@ _code_block: _terminated_statment+
 
 _terminated_statment: assignment termination
                     | use_statment termination
-                    | method
+                    | module
                     | termination
 
-_method_or_control: (method|_flow_control|_scoped_block)
+_module_or_control: (module|_flow_control|_scoped_block)
 
-method: method_call (method_scope|termination)
-method_scope: _method_or_control
-method_call: _call
+module: module_call (module_scope|termination)
+module_scope: _module_or_control
+module_call: _call
 
 _flow_control: (if|for|intersection_for|let)
-control_scope: _method_or_control
+control_scope: _module_or_control
 _c_scope_or_term: (control_scope|termination)
 
 if: "if" "(" condition ")" _c_scope_or_term [else _c_scope_or_term]
