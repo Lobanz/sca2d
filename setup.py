@@ -41,7 +41,8 @@ def install():
                        'License :: OSI Approved :: GNU General Public License v3 (GPLv3)',
                        'Programming Language :: Python :: 3.6'],
           install_requires=['lark-parser'],
-          python_requires=">=3.6")
+          python_requires=">=3.6",
+          entry_points={'console_scripts': ['sca2d = sca2d.__main__:main']})
 
 if __name__ == "__main__":
     install()
