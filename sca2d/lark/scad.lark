@@ -2,7 +2,7 @@ start: _code_block
 _code_block: _terminated_statment+
 
 _terminated_statment: assignment termination
-                    | use_statment termination
+                    | _use_inc_statement
                     | module
                     | _defintion
                     | pointless_scoped_block
@@ -37,37 +37,51 @@ control_assignment: "(" assignment ("," assignment)* ")"
 
 _scoped_block: "{" _code_block "}"
 
-list: "[" [_expr ("," _expr)*] "]"
-
 _atomic_expr: _element
             | parenth_expr
+            | indexed_expr
+            | signed_expr
 
 _atom_arith_expr: _atomic_expr
                 | arithmetic_operation
 
-_atom_arith_rel_expr: _atom_arith_expr
+_atom_arith_tern_expr: _atom_arith_expr
+                     | ternary
+
+_atom_arith_tern_rel_expr: _atom_arith_tern_expr
                     | relational_operation
 
-_expr: | _atom_arith_rel_expr
+_expr: | _atom_arith_tern_rel_expr
        | logical_operation
 
 _element: number
         | variable
         | function
         | list
+        | string
+        | iterator
 
 parenth_expr: "(" _expr ")"
+indexed_expr: _atomic_expr "[" index "]"
+index: _expr
+
+signed_expr: sign _atomic_expr
+sign: "+"  -> plus
+    | "-"  -> minus
 
 arithmetic_operation: _atomic_expr (arithmetic_operator _atomic_expr)+
-relational_operation: _atom_arith_expr (relational_operator _atom_arith_expr)+
-logical_operation: _atom_arith_rel_expr (logical_operator _atom_arith_rel_expr)+
+ternary: condition "?" _atom_arith_tern_expr ":" _atom_arith_tern_expr
+relational_operation: _atom_arith_tern_expr (relational_operator _atom_arith_tern_expr)+
+logical_operation: _atom_arith_tern_rel_expr (logical_operator _atom_arith_tern_rel_expr)+
 
-ternary: condition "?" _expr ":" _expr
 condition: _expr
 
 assigned_var: VARIABLE
 variable: VARIABLE
-number: NUMBER|SIGNED_NUMBER
+number: NUMBER
+string: ESCAPED_STRING
+list: "[" [_expr ("," _expr)*] "]"
+iterator: "[" _expr (":" _expr)~1..2 "]"
 
 VARIABLE: /[a-zA-Z_$][a-zA-Z0-9_]*/
 CALL_NAME: /[a-zA-Z_][a-zA-Z0-9_]*/ 
@@ -75,7 +89,7 @@ name: CALL_NAME
 _call: name "(" [arg ("," arg)*] ")"
 arg: _expr | assignment
 
-arithmetic_operator: "+"  -> add
+arithmetic_operator: "+"  -> plus
                    | "-"  -> minus
                    | "*"  -> multiply
                    | "/"  -> divide
@@ -93,13 +107,13 @@ logical_operator: "&&" -> logical_and
 
 //                | "!"  -> logical_not
 
-
+_use_inc_statement: (use_statment|include_statment)
 use_statment: "use" "<" /[^>;\n]+/ ">"
+include_statment: "include" "<" /[^>;\n]+/ ">"
 termination: ";"
 %import common.ESCAPED_STRING
 %import common.NUMBER
-//TODO: fix multiply signed numbers, i.e. --3
-%import common.SIGNED_NUMBER
+%import common.ESCAPED_STRING
 %import common.WS
 COMMENT: /\/\/[^\n]*/
        | /\/\*.*?(\*\/)/s
