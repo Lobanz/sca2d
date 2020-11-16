@@ -1,6 +1,7 @@
 '''Testing simple parsing examples'''
 
 import unittest
+from lark.exceptions import LarkError
 from sca2d import ScadParser
 
 
@@ -23,5 +24,12 @@ class ParserTestCase(unittest.TestCase):
         tree = self.parser.parse('foo(a,b)bar();')
         tree2 = self.parser.parse('foo(a,b){bar();}')
         self.assertEqual(tree,tree2)
-        #TODO: Stop printing this once tree format stabilises
-        print(tree.pretty())
+
+    def test_module_definition(self):
+        '''Check different ways of defining a module parse
+        and incorrect ones don't'''
+        tree = self.parser.parse('module bar(){cube([1,2,3]);}')
+        self.assertIn('module_def', tree.pretty())
+
+        tree = self.parser.parse('modulebar(){cube([1,2,3]);}')
+        self.assertNotIn('module_def', tree.pretty())

@@ -4,7 +4,17 @@ _code_block: _terminated_statment+
 _terminated_statment: assignment termination
                     | use_statment termination
                     | module
+                    | _defintion
+                    | pointless_scoped_block
                     | termination
+
+pointless_scoped_block: _scoped_block
+
+_defintion: (module_def|function_def)
+module_def: "module" module
+
+function_def: "function" function "=" _expr termination
+function: _call
 
 _module_or_control: (module|_flow_control|_scoped_block)
 
@@ -52,11 +62,7 @@ arithmetic_operation: _atomic_expr (arithmetic_operator _atomic_expr)+
 relational_operation: _atom_arith_expr (relational_operator _atom_arith_expr)+
 logical_operation: _atom_arith_rel_expr (logical_operator _atom_arith_rel_expr)+
 
-function: _call
-arg: _expr | assignment
-
 ternary: condition "?" _expr ":" _expr
-
 condition: _expr
 
 assigned_var: VARIABLE
@@ -67,6 +73,7 @@ VARIABLE: /[a-zA-Z_$][a-zA-Z0-9_]*/
 CALL_NAME: /[a-zA-Z_][a-zA-Z0-9_]*/ 
 name: CALL_NAME
 _call: name "(" [arg ("," arg)*] ")"
+arg: _expr | assignment
 
 arithmetic_operator: "+"  -> add
                    | "-"  -> minus
@@ -85,6 +92,7 @@ logical_operator: "&&" -> logical_and
                 | "||" -> logical_or
 
 //                | "!"  -> logical_not
+
 
 use_statment: "use" "<" /[^>;\n]+/ ">"
 termination: ";"
