@@ -113,8 +113,9 @@ logical_operator: "&&" -> logical_and
                 | "||" -> logical_or
 
 _use_inc_statement: (use_statment|include_statment)
-use_statment: "use" "<" /[^>;\n]+/ ">"
-include_statment: "include" "<" /[^>;\n]+/ ">"
+use_statment: "use" "<" FILENAME ">"
+include_statment: "include" "<" FILENAME ">"
+FILENAME: /[^>;\n]+/
 termination: ";"
 %import common.ESCAPED_STRING
 %import common.NUMBER
