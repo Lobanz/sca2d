@@ -1,7 +1,6 @@
 '''Testing simple parsing examples'''
 
 import unittest
-from lark.exceptions import LarkError
 from sca2d import ScadParser
 
 

@@ -1,40 +1,44 @@
 start: _code_block
 _code_block: _terminated_statment+
 
-_terminated_statment: assignment termination
+_terminated_statment: variable_assignment
                     | _use_inc_statement
                     | _flow_control
                     | module
                     | _defintion
                     | pointless_scoped_block
-                    | termination
+                    | pointless_termination
 
+pointless_termination: TERMINATION
 pointless_scoped_block: _scoped_block
 
 _defintion: (module_def|function_def)
 module_def: "module" module
 
-function_def: "function" function "=" _expr termination
+function_def: "function" function "=" _expr TERMINATION
 function: _call
 
-_module_or_control: (_flow_control|module|_scoped_block)
+_module_control_or_scope: (_flow_control|module|_scoped_block)
 
-module: module_call (module_scope|termination)
-module_scope: _module_or_control
+module: module_call (module_scope|TERMINATION)
+module_scope: _module_control_or_scope
 module_call: _call
 
 _flow_control: (if|for|intersection_for|let)
-control_scope: _module_or_control
-_c_scope_or_term: (control_scope|termination)
+control_scope: _module_control_or_scope
+_c_scope_or_term: (control_scope|TERMINATION)
 
 if: "if" "(" condition ")" _c_scope_or_term [else _c_scope_or_term]
 else: "else" -> else
-for: "for" "(" control_assignment ")" _c_scope_or_term
-intersection_for: "intersection_for" "(" control_assignment ")" _c_scope_or_term
-let: "let" "(" control_assignment ")" _c_scope_or_term
+for: "for" "(" _control_assignment_list ")" _c_scope_or_term
+intersection_for: "intersection_for" "(" _control_assignment_list ")" _c_scope_or_term
+let: "let" "(" _control_assignment_list ")" _c_scope_or_term
 
-assignment: assigned_var "=" _expr
-control_assignment: "(" assignment ("," assignment)* ")"
+_assignment: assigned_var "=" _expr
+variable_assignment: _assignment TERMINATION
+kwarg: _assignment
+control_assignment: _assignment
+_control_assignment_list: control_assignment ("," control_assignment)*
 
 _scoped_block: "{" [_code_block] "}"
 
@@ -94,7 +98,7 @@ VARIABLE: /[a-zA-Z_$][a-zA-Z0-9_]*/
 CALL_NAME: /[a-zA-Z_][a-zA-Z0-9_]*/ 
 name: CALL_NAME
 _call: name "(" [arg ("," arg)*] ")"
-arg: _expr | assignment
+arg: _expr | kwarg
 
 arithmetic_operator: "+"  -> plus
                    | "-"  -> minus
@@ -116,7 +120,7 @@ _use_inc_statement: (use_statment|include_statment)
 use_statment: "use" "<" FILENAME ">"
 include_statment: "include" "<" FILENAME ">"
 FILENAME: /[^>;\n]+/
-termination: ";"
+TERMINATION: ";"
 %import common.ESCAPED_STRING
 %import common.NUMBER
 %import common.ESCAPED_STRING
