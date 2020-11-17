@@ -3,6 +3,7 @@ _code_block: _terminated_statment+
 
 _terminated_statment: assignment termination
                     | _use_inc_statement
+                    | _flow_control
                     | module
                     | _defintion
                     | pointless_scoped_block
@@ -16,7 +17,7 @@ module_def: "module" module
 function_def: "function" function "=" _expr termination
 function: _call
 
-_module_or_control: (module|_flow_control|_scoped_block)
+_module_or_control: (_flow_control|module|_scoped_block)
 
 module: module_call (module_scope|termination)
 module_scope: _module_or_control
@@ -35,12 +36,17 @@ let: "let" "(" control_assignment ")" _c_scope_or_term
 assignment: assigned_var "=" _expr
 control_assignment: "(" assignment ("," assignment)* ")"
 
-_scoped_block: "{" _code_block "}"
+_scoped_block: "{" [_code_block] "}"
 
-_atomic_expr: _element
-            | parenth_expr
-            | indexed_expr
+
+//anything that acts like an element and hence can be indexed
+_meta_element: _element
+             | parenth_expr
+             | indexed_expr
+
+_atomic_expr: _meta_element
             | signed_expr
+            | not_expr
 
 _atom_arith_expr: _atomic_expr
                 | arithmetic_operation
@@ -62,7 +68,8 @@ _element: number
         | iterator
 
 parenth_expr: "(" _expr ")"
-indexed_expr: _atomic_expr "[" index "]"
+indexed_expr: _meta_element "[" index "]"
+not_expr: "!" _atomic_expr
 index: _expr
 
 signed_expr: sign _atomic_expr
@@ -104,8 +111,6 @@ relational_operator: "<"   -> less_than
 
 logical_operator: "&&" -> logical_and
                 | "||" -> logical_or
-
-//                | "!"  -> logical_not
 
 _use_inc_statement: (use_statment|include_statment)
 use_statment: "use" "<" /[^>;\n]+/ ">"

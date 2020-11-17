@@ -2,10 +2,8 @@
 SCA2D is an experimental static code analyser for OpenSCAD.
 '''
 
-
 import os
 from lark import Lark
-
 
 class ScadParser():
     '''
