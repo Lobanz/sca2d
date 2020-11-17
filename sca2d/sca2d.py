@@ -47,21 +47,24 @@ class Analyser:
         self._tree = None
         self._scad_code = ""
 
-    def analyse_file(self, filename):
+    def analyse_file(self, filename,output_tree=False):
         """
         Runs sca2d on the imput file
         """
         #set defaults before running
         self._set_defaults()
         self._filename = filename
-        with open(self._filename, 'r') as file:
-            self._scad_code = file.read()
+        with open(self._filename, 'r') as file_obj:
+            self._scad_code = file_obj.read()
         try:
             self._tree = self._parser.parse(self._scad_code)
-        except LarkError:
+        except LarkError as error:
             print(f"Unable to parse file `{self._filename}` due to syntax error.\n"
-                "If you belive this is a bug in SCA2D please report it to us.")
+                  f"If you belive this is a bug in SCA2D please report it to us.\n\n{error}")
             return False
+        if output_tree:
+            with open('output.sca2d', 'w') as file_obj:
+                file_obj.write(self._tree.pretty())
         self._analyse_scad()
         return True
 
