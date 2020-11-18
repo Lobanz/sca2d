@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from lark.tree import Tree
 from sca2d import utilities
+from sca2d.scadclasses import Variable, ModuleDef
 
 @dataclass
 class Message:
@@ -9,16 +10,6 @@ class Message:
     tree: Tree
     code: str
     message: str
-
-@dataclass
-class ModuleDef:
-    name: str
-    # total number of arguments including keyword arguments
-    n_args: int
-    n_kwargs: int
-    tree: Tree
-    scope: object
-
 
 class ScopeContents:
     def __init__(self, tree, parent, top_level, preassigned_vars=None):
@@ -39,6 +30,14 @@ class ScopeContents:
         self._parent = parent
         self.messages = []
         self._parse_scope()
+
+    def __str__(self):
+        def print_list(plist):
+            print([str(item) for item in plist])
+            return '[' + ', '.join([str(item) for item in plist]) + ']'
+        return (f"[assigned_vars: {print_list(self._assigned_vars)}, "
+                f"used_vars: {print_list(self._used_vars)}, "
+                f"scopes: {print_list(self._internal_scopes)}")
 
     def _record_message(self, tree, code, message):
         self.messages.append(Message(tree, code, message))
@@ -87,7 +86,7 @@ class ScopeContents:
                 self._used_vars += used_vars
                 n_kwargs += 1
             elif arg.data == 'variable':
-                assigned_vars.append(arg.children[0])
+                assigned_vars.append(Variable(arg.children[0]))
                 if n_kwargs>0:
                     self._record_message(arg,
                                          "E0002",
