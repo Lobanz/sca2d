@@ -3,6 +3,14 @@ from lark.tree import Tree
 def is_empty_arg(tree):
     return len(tree.children) == 0
 
+def get_vars_in_expr(expr):
+    return get_all_matching_tokens(expr , 'VARIABLE')
+
+def parse_assignment(assign_tree):
+    assigned_var = assign_tree.children[0].children[0]
+    expr = assign_tree.children[1]
+    return assigned_var, get_vars_in_expr(expr)
+
 def get_all_matching_subtrees(tree, tree_name):
     subtrees = []
     for child in tree.children:
