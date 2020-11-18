@@ -1,13 +1,13 @@
 start: _code_block
-_code_block: _terminated_statment+
+_code_block: _terminated_statement+
 
-_terminated_statment: variable_assignment
-                    | _use_inc_statement
-                    | _flow_control
-                    | module_call
-                    | _defintion
-                    | pointless_scoped_block
-                    | pointless_termination
+_terminated_statement: variable_assignment
+                     | _use_inc_statement
+                     | _flow_control
+                     | module_call
+                     | _defintion
+                     | pointless_scoped_block
+                     | pointless_termination
 
 pointless_termination: TERMINATION
 pointless_scoped_block: _scoped_block
@@ -32,15 +32,15 @@ _c_scope_or_term: (control_scope|TERMINATION)
 
 if: "if" "(" condition ")" _c_scope_or_term [else _c_scope_or_term]
 else: "else" -> else
-for: "for" "(" _control_assignment_list ")" _c_scope_or_term
-intersection_for: "intersection_for" "(" _control_assignment_list ")" _c_scope_or_term
-let: "let" "(" _control_assignment_list ")" _c_scope_or_term
+for: "for" "(" control_assignment_list ")" _c_scope_or_term
+intersection_for: "intersection_for" "(" control_assignment_list ")" _c_scope_or_term
+let: "let" "(" control_assignment_list ")" _c_scope_or_term
 
 _assignment: assigned_var "=" _expr
 variable_assignment: _assignment TERMINATION
 kwarg: _assignment
 control_assignment: _assignment
-_control_assignment_list: control_assignment ("," control_assignment)*
+control_assignment_list: control_assignment ("," control_assignment)*
 
 _scoped_block: "{" [_code_block] "}"
 
@@ -124,9 +124,9 @@ relational_operator: "<"   -> less_than
 logical_operator: "&&" -> logical_and
                 | "||" -> logical_or
 
-_use_inc_statement: (use_statment|include_statment)
-use_statment: "use" "<" FILENAME ">"
-include_statment: "include" "<" FILENAME ">"
+_use_inc_statement: (use_statement|include_statement)
+use_statement: "use" "<" FILENAME ">"
+include_statement: "include" "<" FILENAME ">"
 FILENAME: /[^>;\n]+/
 TERMINATION: ";"
 %import common.ESCAPED_STRING

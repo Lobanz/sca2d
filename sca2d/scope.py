@@ -38,34 +38,46 @@ class ScopeContents:
         printstr = printstr.replace(',',', ')
         return printstr
 
-    def pretty(self, indent=3, this_indent=0):
+    def pretty(self, indent=2, this_indent=0):
         indent_txt = ' '*this_indent
 
+        return (indent_txt + "{\n" +
+                indent_txt + " " +
+                f"\n{indent_txt} ".join(self._printed_var_lists(indent, this_indent)) +
+                "\n"+ indent_txt + "}")
+
+    def _printed_var_lists(self, indent=2, this_indent=0):
+        indent_txt = ' '*this_indent
         def print_list(plist):
             return '[' + ', '.join([str(item) for item in plist]) + ']'
-
         def print_scope_list(scopes):
             if len(scopes) == 0:
                 return []
-            else:
-                return ('\n' + indent_txt + ' [\n'+
-                        indent_txt +
-                        ',\n'.join([scope.pretty(indent, indent+this_indent) for scope in scopes]) +
-                        indent_txt + '\n ]')
-        return (indent_txt + "{\n" +
-                indent_txt + f" assigned_vars: {print_list(self._assigned_vars)}, \n" +
-                indent_txt + f" used_vars: {print_list(self._used_vars)}, \n" +
-                indent_txt + f" scopes: {print_scope_list(self._internal_scopes)} \n" +
-                indent_txt + "}")
+            return ('\n' + indent_txt + ' [\n'+
+                    ',\n'.join([scope.pretty(indent, indent+this_indent) for scope in scopes]) +
+                    '\n'+ indent_txt + ' ]')
+
+        var_lists= [f"assigned_vars: {print_list(self._assigned_vars)}",
+                    f"used_vars: {print_list(self._used_vars)}",
+                    f"defined_modules: {print_list(self._defined_modules)}",
+                    f"used_modules: {print_list(self._used_modules)}",
+                    f"defined_functions: {print_list(self._defined_functions)}",
+                    f"used_functions: {print_list(self._used_functions)}",
+                    f"scopes: {print_scope_list(self._internal_scopes)}"]
+        return var_lists
 
     def _record_message(self, tree, code, message):
         self.messages.append(Message(tree, code, message))
 
-    def _parse_scope(self):
+    def _parse_scope(self, overload_tree=None):
         '''This function should be able to parse all rules in `_terminated_statements`
         in the lark file. For any rules that are anonymous (starting with _) the rules
         inside the anonymous rule must be parsed'''
-        for child in self._tree.children:
+        if overload_tree is None:
+            tree = self._tree
+        else:
+            tree = overload_tree
+        for child in tree.children:
             if child.data == "variable_assignment":
                 self._count_assignment(child)
             elif child.data == "module_def":
@@ -74,13 +86,20 @@ class ScopeContents:
                 self._count_function_definition(child)
             elif child.data == "module_call":
                 self._count_module_call(child)
-            elif child.data == "function_call":
-                self._count_function_call(child)
+            elif child.data == "pointless_scope":
+                self._parse_scope(child)
+            elif child.data in ["for", "intersection_for", "let"]:
+                self._count_let_and_for(child)
+            elif child.data == "if":
+                self._count_if(child)
+            elif child.data in ["include_statement", "use_statement"]:
+                self._count_use_include(child)
 
     def _count_assignment(self, assign_tree):
-        assigned_var, used_vars = utilities.parse_assignment(assign_tree)
+        assigned_var, used_vars, func_calls = utilities.parse_assignment(assign_tree)
         self._assigned_vars.append(assigned_var)
         self._used_vars += used_vars
+        self._count_function_calls(func_calls)
 
     def _count_module_definition(self, mod_def_tree):
         name, args = self._parse_header(mod_def_tree.children[0])
@@ -122,11 +141,51 @@ class ScopeContents:
         module_call = ModuleCall(name, len(args), n_kwargs, mod_call_tree, scope)
         self._used_modules.append(module_call)
 
-    def _count_function_call(self, func_call_tree):
-        name, args = self._parse_header(func_call_tree.children[0])
-        n_kwargs, _ = self._parse_call_args(args)
-        function_call = FunctionCall(name, len(args), n_kwargs, func_call_tree)
-        self._used_functions.append(function_call)
+    def _count_function_calls(self, func_call_trees):
+        for func_call_tree in func_call_trees:
+            name, args = self._parse_header(func_call_tree.children[0])
+            n_kwargs, _ = self._parse_call_args(args)
+            function_call = FunctionCall(name, len(args), n_kwargs, func_call_tree)
+            self._used_functions.append(function_call)
+
+    def _count_let_and_for(self, control_tree):
+        control_assign_list = control_tree.children[0].children
+        assigned_vars = []
+        for assignment in  control_assign_list:
+            assigned_var, used_vars, func_calls  = utilities.parse_assignment(assignment)
+            assigned_vars.append(assigned_var)
+            self._used_vars += used_vars
+            self._count_function_calls(func_calls)
+
+        control_scope = control_tree.children[1]
+        self._add_control_scope(control_scope, assigned_vars)
+
+    def _count_if(self, control_tree):
+        control_condition = control_tree.children[0]
+        var_list, func_calls = utilities.get_vars_and_funcs_in_expr(control_condition)
+        self._used_vars += var_list
+        self._count_function_calls(func_calls)
+
+        control_scope = control_tree.children[1]
+        self._add_control_scope(control_scope)
+        if len(control_tree.children)>2:
+            #If we are here then the if statment had an else
+            control_scope = control_tree.children[3]
+            self._add_control_scope(control_scope)
+
+    def _count_use_include(self, statement_tree):
+        self._record_message(statement_tree,
+                             "E1001",
+                             "`use` or `include` can only be used in the outer scope.")
+
+    def _add_control_scope(self, control_scope, preassigned_vars=None):
+        if utilities.is_termination(control_scope):
+            scope = None
+        else:
+            scope = ControlScope(control_scope,
+                                 parent=self,
+                                 preassigned_vars=preassigned_vars )
+            self._internal_scopes.append(scope)
 
     def _parse_header(self, header_tree):
         name = header_tree.children[0].children[0].value
@@ -142,9 +201,11 @@ class ScopeContents:
         n_kwargs = 0
         for arg in args:
             if arg.data == 'kwarg':
-                assigned_var, used_vars = utilities.parse_assignment(arg)
+                assigned_var, used_vars, func_calls  = utilities.parse_assignment(arg)
                 assigned_vars.append(assigned_var)
                 self._used_vars += used_vars
+                self._count_function_calls(func_calls)
+
                 n_kwargs += 1
             elif arg.data == 'variable':
                 assigned_vars.append(Variable(arg.children[0]))
@@ -165,12 +226,15 @@ class ScopeContents:
         n_kwargs = 0
         for arg in args:
             if arg.data == 'kwarg':
-                assigned_var, used_vars = utilities.parse_assignment(arg)
+                assigned_var, used_vars, func_calls  = utilities.parse_assignment(arg)
                 assigned_vars.append(assigned_var)
                 self._used_vars += used_vars
+                self._count_function_calls(func_calls)
                 n_kwargs += 1
             else:
-                self._used_vars += utilities.get_vars_in_expr(arg)
+                var_list, func_calls = utilities.get_vars_and_funcs_in_expr(arg)
+                self._used_vars += var_list
+                self._count_function_calls(func_calls)
                 if n_kwargs>0:
                     self._record_message(arg,
                                          "E0002",
@@ -197,13 +261,20 @@ class FunctionDefScope(ScopeContents):
                          top_level=False,
                          preassigned_vars=preassigned_vars)
 
-    def _parse_scope(self):
+    def _parse_scope(self, overload_tree=None):
         '''
         Overloading parse scope as the expected scope is a simply an expression
         '''
-        self._used_vars += utilities.get_vars_in_expr(self._tree)
+        var_list, func_calls = utilities.get_vars_and_funcs_in_expr(self._tree)
+        self._used_vars += var_list
+        self._count_function_calls(func_calls)
 
 class ModuleCallScope(ScopeContents):
 
     def __init__(self, tree, parent):
         super().__init__(tree, parent, top_level=False)
+
+class ControlScope(ScopeContents):
+
+    def __init__(self, tree, parent, preassigned_vars):
+        super().__init__(tree, parent, top_level=False, preassigned_vars=preassigned_vars)

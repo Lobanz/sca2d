@@ -3,10 +3,27 @@ from sca2d import utilities
 
 class OuterScope(ScopeContents):
     def __init__(self, tree, filename):
-        super().__init__(tree, None, top_level=True)
         self._filename = filename
+        self._used_files = []
+        self._included_files = []
+        super().__init__(tree, None, top_level=True)
         self._analyse_tree()
         self._print_messages()
+
+    def _printed_var_lists(self, indent=2, this_indent=0):
+        def print_list(plist):
+            return '[' + ', '.join([str(item) for item in plist]) + ']'
+        var_lists = [f"included_files: {print_list(self._included_files)}",
+                     f"used_files: {print_list(self._used_files)}"]
+        var_lists += super()._printed_var_lists(indent, this_indent)
+        return var_lists
+
+    def _count_use_include(self, statement_tree):
+        filename = statement_tree.children[0].value
+        if statement_tree.data == 'use_statement':
+            self._used_files.append(filename)
+        else:
+            self._included_files.append(filename)
 
     def _print_messages(self):
         for message in self.messages:

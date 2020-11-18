@@ -9,14 +9,17 @@ def is_termination(tree_or_token):
         return False
     return tree_or_token.type == 'TERMINATION'
 
-def get_vars_in_expr(expr):
+def get_vars_and_funcs_in_expr(expr):
     var_tokens = get_all_matching_tokens(expr , 'VARIABLE')
-    return [Variable(token) for token in var_tokens]
+    func_trees = get_all_matching_subtrees(expr , 'function_call')
+    variables = [Variable(token) for token in var_tokens]
+    return variables, func_trees
 
 def parse_assignment(assign_tree):
     assigned_var = Variable(assign_tree.children[0])
     expr = assign_tree.children[1]
-    return assigned_var, get_vars_in_expr(expr)
+    used_vars, used_functions = get_vars_and_funcs_in_expr(expr)
+    return assigned_var, used_vars, used_functions
 
 def get_all_matching_subtrees(tree, tree_name):
     subtrees = []
