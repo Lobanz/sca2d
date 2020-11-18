@@ -90,9 +90,10 @@ logical_operation: _atom_arith_tern_rel_expr (logical_operator _atom_arith_tern_
 
 condition: _expr
 
-built_in_var: | TRUE
-              | FALSE
-              | UNDEF
+built_in_var: "true" -> true
+            | "false" -> false
+            | "undef" -> undef
+
 assigned_var: VARIABLE
 variable: VARIABLE
 number: NUMBER
@@ -100,9 +101,7 @@ string: ESCAPED_STRING
 list: "[" [_expr ("," _expr)*] "]"
 iterator: "[" _expr (":" _expr)~1..2 "]"
 
-TRUE: "true"
-FALSE: "false"
-UNDEF: "undef"
+
 VARIABLE: /[a-zA-Z_$][a-zA-Z0-9_]*/
 CALL_NAME: /[a-zA-Z_][a-zA-Z0-9_]*/ 
 name: CALL_NAME
