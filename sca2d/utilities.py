@@ -4,6 +4,11 @@ from sca2d.scadclasses import Variable
 def is_empty_arg(tree):
     return len(tree.children) == 0
 
+def is_termination(tree_or_token):
+    if isinstance(tree_or_token, Tree):
+        return False
+    return tree_or_token.type == 'TERMINATION'
+
 def get_vars_in_expr(expr):
     var_tokens = get_all_matching_tokens(expr , 'VARIABLE')
     return [Variable(token) for token in var_tokens]

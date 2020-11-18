@@ -14,6 +14,41 @@ class ModuleDef:
     def __str__(self):
         return self.name
 
+@dataclass
+class FunctionDef:
+    name: str
+    # total number of arguments including keyword arguments
+    n_args: int
+    n_kwargs: int
+    tree: Tree
+    scope: object
+
+    def __str__(self):
+        return self.name
+
+@dataclass
+class ModuleCall:
+    name: str
+    # total number of arguments including keyword arguments
+    n_args: int
+    n_kwargs: int
+    tree: Tree
+    scope: object
+
+    def __str__(self):
+        return self.name
+
+@dataclass
+class FunctionCall:
+    name: str
+    # total number of arguments including keyword arguments
+    n_args: int
+    n_kwargs: int
+    tree: Tree
+
+    def __str__(self):
+        return self.name
+
 class Variable:
 
     def __init__(self, token):
