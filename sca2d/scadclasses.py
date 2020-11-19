@@ -26,6 +26,8 @@ class ModuleDef:
         return self.name
 
     def __eq__(self, other):
+        if isinstance(other, str):
+            return self.name == other
         return self.name == other.name
 
 
@@ -47,6 +49,8 @@ class FunctionDef:
         return self.name
 
     def __eq__(self, other):
+        if isinstance(other, str):
+            return self.name == other
         return self.name == other.name
 
 @dataclass
@@ -69,6 +73,8 @@ class ModuleCall:
         return self.name
 
     def __eq__(self, other):
+        if isinstance(other, str):
+            return self.name == other
         return self.name == other.name
 
 @dataclass
@@ -90,6 +96,8 @@ class FunctionCall:
         return self.name
 
     def __eq__(self, other):
+        if isinstance(other, str):
+            return self.name == other
         return self.name == other.name
 
 class Variable:
@@ -110,6 +118,8 @@ class Variable:
         return self.name
 
     def __eq__(self, other):
+        if isinstance(other, str):
+            return self.name == other
         return self.name == other.name
 
     @property

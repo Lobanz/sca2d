@@ -7,6 +7,7 @@ from copy import copy
 from sca2d.scope import ScopeContents
 from sca2d import utilities
 from sca2d.scadclasses import UseIncStatment
+from sca2d.definitions import SCAD_VARS, SCAD_MODS, SCAD_FUNCS
 
 class OuterScope(ScopeContents):
     """
@@ -42,7 +43,7 @@ class OuterScope(ScopeContents):
         The definitions passed onto a file that when this file is used with a
         `use` statment.
         """
-        return self._defined_modules, self._used_functions
+        return self._defined_modules, self._defined_functions
 
     def get_include_defintions(self, parsed_files, breadcrumbs):
         """
@@ -86,13 +87,14 @@ class OuterScope(ScopeContents):
         """
         Print all collected messages for this file.
         """
-        for message in self.collate_messages():
+        all_messages = self.collate_messages()
+        all_messages.sort(key=lambda msg: (msg.tree.line, msg.tree.column))
+        for message in all_messages:
             line = message.tree.line
             column = message.tree.column
             code = message.code
             message_text = message.message
             print(f'{self._filename}:{line}:{column}: {code}: {message_text}')
-
 
     def analyse_tree(self, parsed_files):
         """
@@ -104,9 +106,9 @@ class OuterScope(ScopeContents):
         self._check_defintions(parsed_files)
 
     def _check_defintions(self, parsed_files):
-        all_def_var = []
-        all_def_mod = []
-        all_def_func = []
+        all_def_var = copy(SCAD_VARS)
+        all_def_mod = copy(SCAD_MODS)
+        all_def_func = copy(SCAD_FUNCS)
         for used_file in self._used_files:
             used_scope = parsed_files[used_file.filename]
             [mod_defs, func_defs] = used_scope.get_use_defintions()
