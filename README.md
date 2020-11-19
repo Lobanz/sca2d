@@ -1,4 +1,4 @@
-# SCAD2D - Static Code Analysis for SCAD
+# SCA2D - Static Code Analysis for SCAD
 
 ![](identity/SCA2D.png)
 
