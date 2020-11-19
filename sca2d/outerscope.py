@@ -3,6 +3,7 @@ This module defines the OuterScope class. This is the main class needed by
 sca2d to analyse the scad code.
 '''
 
+from copy import copy
 from sca2d.scope import ScopeContents
 from sca2d import utilities
 from sca2d.scadclasses import UseIncStatment
@@ -27,14 +28,45 @@ class OuterScope(ScopeContents):
         '''
         Returns a list of the files used as UseIncStatment objects.
         '''
-        return self._used_files
+        return copy(self._used_files)
 
     @property
     def included_files(self):
         '''
         Returns a list of the files included as UseIncStatment objects.
         '''
-        return self._included_files
+        return copy(self._included_files)
+
+    def get_use_defintions(self):
+        """
+        The definitions passed onto a file that when this file is used with a
+        `use` statment.
+        """
+        return self._defined_modules, self._used_functions
+
+    def get_include_defintions(self, parsed_files, breadcrumbs):
+        """
+        The definitions passed onto a file that when this file is used with a
+        `use` statment.
+        """
+        all_def_var = copy(self._assigned_vars)
+        all_def_mod = copy(self._defined_modules)
+        all_def_func = copy(self._defined_functions)
+        for inc_file in self._included_files:
+            filename = inc_file.filename
+            if filename in breadcrumbs:
+                tree = inc_file.tree
+                print(f"`{self._filename}`:{tree.line}:{tree.column}: F0003: Cannot include"
+                      f" {filename} as the include definitions form a loop.\n")
+            else:
+                breadcrumbs = copy(breadcrumbs).append(self._filename)
+                inc_scope = parsed_files[filename]
+                def_var, def_mod, def_func = inc_scope.get_include_defintions(parsed_files,
+                                                                              breadcrumbs)
+                all_def_var += def_var
+                all_def_mod += def_mod
+                all_def_func += def_func
+        return all_def_var, all_def_mod, all_def_func
 
     def _printed_var_lists(self, indent=2, this_indent=0):
         def print_list(plist):
@@ -62,16 +94,34 @@ class OuterScope(ScopeContents):
             print(f'{self._filename}:{line}:{column}: {code}: {message_text}')
 
 
-    def analyse_tree(self):
+    def analyse_tree(self, parsed_files):
         """
         Perform analysis of the full tree and sub-scopes.
         """
         self._check_pointless_termination()
         self._check_pointless_scope()
         self._check_complicated_argument()
-        self.propogate_defs_and_use([], [], [])
+        self._check_defintions(parsed_files)
 
+    def _check_defintions(self, parsed_files):
+        all_def_var = []
+        all_def_mod = []
+        all_def_func = []
+        for used_file in self._used_files:
+            used_scope = parsed_files[used_file.filename]
+            [mod_defs, func_defs] = used_scope.get_use_defintions()
+            all_def_mod += mod_defs
+            all_def_func += func_defs
 
+        for inc_file in self._included_files:
+            inc_scope = parsed_files[inc_file.filename]
+            [var_defs, mod_defs, func_defs] = inc_scope.get_include_defintions(parsed_files,
+                                                                               [self._filename])
+            all_def_var += var_defs
+            all_def_mod += mod_defs
+            all_def_func += func_defs
+
+        self.propogate_defs_and_use(all_def_var, all_def_mod, all_def_func)
 
     def _check_pointless_termination(self):
         subtrees = utilities.get_all_matching_subtrees(self._tree, 'pointless_termination')
