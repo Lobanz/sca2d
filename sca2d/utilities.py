@@ -1,7 +1,8 @@
 """
 This contains a number of useful functions used by other modules.
 """
-
+import os
+import platform
 from lark.tree import Tree
 from sca2d.scadclasses import Variable
 
@@ -88,3 +89,32 @@ def get_all_tokens(tree):
         else:
             tokens.append(child)
     return tokens
+
+def library_path():
+    """
+    Returns the openscad librarypath
+    """
+    if platform.system() == 'Windows':
+        return [r"C:\My Documents\OpenSCAD\libraries"]
+    if platform.system() == 'Darwin':
+        return ["/Documents/OpenSCAD/libraries"]
+    return ["~/.local/share/OpenSCAD/libraries", "/usr/share/openscad/libraries"]
+
+def locate_file(use_inc_statement):
+    """
+    This function locates the used/included files.
+    """
+    required_file = use_inc_statement.filename
+    calling_file = use_inc_statement.calling_file
+    if os.path.isabs(required_file):
+        return required_file
+    call_dir = os.path.dirname(calling_file)
+    local_file =  os.path.normpath(os.path.join(call_dir, required_file))
+    if os.path.exists(local_file):
+        return local_file
+    for lib_dir in library_path():
+        library_file =  os.path.normpath(os.path.join(lib_dir, required_file))
+        if os.path.exists(library_file):
+            return library_file
+    # If it cannot be found just return the original file.
+    return required_file

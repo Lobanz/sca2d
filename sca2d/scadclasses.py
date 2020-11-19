@@ -135,9 +135,10 @@ class UseIncStatment:
     '''
     Class for a scad use or include statment
     '''
-    def __init__(self, tree):
+    def __init__(self, tree, calling_file):
         self.filename = tree.children[0].value
         self.tree = tree
+        self.calling_file = calling_file
 
     def __str__(self):
         return self.filename

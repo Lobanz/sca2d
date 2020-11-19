@@ -25,6 +25,10 @@ class OuterScope(ScopeContents):
         super().__init__(tree, None, top_level=True)
 
     @property
+    def filename(self):
+        return self._filename
+
+    @property
     def used_files(self):
         '''
         Returns a list of the files used as UseIncStatment objects.
@@ -54,13 +58,15 @@ class OuterScope(ScopeContents):
         all_def_mod = copy(self._defined_modules)
         all_def_func = copy(self._defined_functions)
         for inc_file in self._included_files:
-            filename = inc_file.filename
+            filename = utilities.locate_file(inc_file)
             if filename in breadcrumbs:
                 tree = inc_file.tree
                 print(f"`{self._filename}`:{tree.line}:{tree.column}: F0003: Cannot include"
                       f" {filename} as the include definitions form a loop.\n")
             else:
                 breadcrumbs = copy(breadcrumbs).append(self._filename)
+                if filename not in parsed_files:
+                    continue
                 inc_scope = parsed_files[filename]
                 def_var, def_mod, def_func = inc_scope.get_include_defintions(parsed_files,
                                                                               breadcrumbs)
@@ -79,9 +85,9 @@ class OuterScope(ScopeContents):
 
     def _count_use_include(self, statement_tree):
         if statement_tree.data == 'use_statement':
-            self._used_files.append(UseIncStatment(statement_tree))
+            self._used_files.append(UseIncStatment(statement_tree, self._filename))
         else:
-            self._included_files.append(UseIncStatment(statement_tree))
+            self._included_files.append(UseIncStatment(statement_tree, self._filename))
 
     def print_messages(self):
         """
@@ -110,13 +116,19 @@ class OuterScope(ScopeContents):
         all_def_mod = copy(SCAD_MODS)
         all_def_func = copy(SCAD_FUNCS)
         for used_file in self._used_files:
-            used_scope = parsed_files[used_file.filename]
+            used_scope = _get_scope(used_file, parsed_files)
+            if used_scope is None:
+                # File has not been parsed, warning already printed
+                continue
             [mod_defs, func_defs] = used_scope.get_use_defintions()
             all_def_mod += mod_defs
             all_def_func += func_defs
 
         for inc_file in self._included_files:
-            inc_scope = parsed_files[inc_file.filename]
+            inc_scope = _get_scope(inc_file, parsed_files)
+            if inc_scope is None:
+                # File has not been parsed, warning already printed
+                continue
             [var_defs, mod_defs, func_defs] = inc_scope.get_include_defintions(parsed_files,
                                                                                [self._filename])
             all_def_var += var_defs
@@ -144,3 +156,9 @@ class OuterScope(ScopeContents):
                 self._record_message(tree,
                                      "W1001",
                                      f"Overly complicated argument contains {n_tokens} tokens.")
+
+def _get_scope(use_inc_statement, parsed_files):
+    filename = utilities.locate_file(use_inc_statement)
+    if filename  in parsed_files:
+        return parsed_files[filename]
+    return None
