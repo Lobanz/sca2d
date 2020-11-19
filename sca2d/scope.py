@@ -6,7 +6,7 @@ different scopes.
 These are all automatically generated recursivley by the OuterScope class which can
 be found in outerscope.py.
 '''
-
+from copy import copy
 from dataclasses import dataclass
 from lark.tree import Tree
 from sca2d import utilities
@@ -54,6 +54,22 @@ class ScopeContents:
         printstr = printstr.replace(' ','')
         printstr = printstr.replace(',',', ')
         return printstr
+
+    @property
+    def tree(self):
+        '''
+        This is the original unmodified lark.tree.Tree for this scope.
+        '''
+        return self._tree
+
+    def collate_messages(self):
+        """
+        Get all messages from subscopes and this scope
+        """
+        messages = copy(self.messages)
+        for scope in self._internal_scopes:
+            messages += scope.collate_messages()
+        return messages
 
     def pretty(self, indent=2, this_indent=0):
         """
@@ -287,6 +303,142 @@ class ScopeContents:
                                          "keyword argument.")
 
         return n_kwargs, assigned_vars
+
+    def propogate_defs_and_use(self, var_defs, mod_defs, func_defs):
+        """
+        This should be called from the parent scope. The inputs are
+        the variables, modules, and functions defined by the parent
+        (or its parents, etc). What is returned is the variable use
+        by this scope and all internal scopes.
+        """
+
+        self._check_overwrite_var(var_defs)
+        self._check_overwrite_mod(mod_defs)
+        self._check_overwrite_func(func_defs)
+
+        all_var_defs = var_defs + self._assigned_vars
+        all_mod_defs = mod_defs + self._defined_modules
+        all_func_defs = func_defs + self._defined_functions
+        all_var_use = copy(self._used_vars)
+        all_mod_use = copy(self._used_modules)
+        all_func_use = copy(self._used_functions)
+
+        for scope in self._internal_scopes:
+
+            [var_use, mod_use, func_use] = scope.propogate_defs_and_use(all_var_defs,
+                                                                        all_mod_defs,
+                                                                        all_func_defs)
+            all_var_use += var_use
+            all_mod_use += mod_use
+            all_func_use += func_use
+
+        self._check_var_use(all_var_defs, all_var_use)
+        self._check_mod_use(all_mod_defs, all_mod_use)
+        self._check_func_use(all_func_defs, all_func_use)
+
+        return all_var_use, all_mod_use, all_func_use
+
+    #TODO: Combine overwrite functions once warning definitions are defined externally
+    def _check_overwrite_var(self, var_defs):
+        '''
+        Check if variable overwritten in this scope
+        '''
+        for n, definition in enumerate(self._assigned_vars):
+            if definition in self._assigned_vars[:n]:
+                self._record_message(definition.tree,
+                                     "W2001",
+                                     f"Variable `{definition.name}` overwritten within"
+                                     " scope.")
+            elif definition in var_defs:
+                self._record_message(definition.tree,
+                                     "W2002",
+                                     f"Overwriting `{definition.name}` variable from a"
+                                     " lower scope.")
+
+    def _check_overwrite_mod(self, mod_defs):
+        '''
+        Check if module defintion overwritten in this scope
+        '''
+        for n, definition in enumerate(self._defined_modules):
+            if definition in self._defined_modules[:n]:
+                self._record_message(definition.tree,
+                                     "W2003",
+                                     f"Module `{definition.name}` multiply defined within"
+                                     " scope.")
+            elif definition in mod_defs:
+                self._record_message(definition.tree,
+                                     "W2004",
+                                     f"Overwriting `{definition.name}` module definition from"
+                                     " a lower scope.")
+
+    def _check_overwrite_func(self,func_defs):
+        '''
+        Check if function definition overwritten in this scope
+        '''
+        for n, definition in enumerate(self._defined_functions):
+            if definition in self._defined_functions[:n]:
+                self._record_message(definition.tree,
+                                     "W2005",
+                                     f"Function `{definition.name}` multiply defined within"
+                                     " scope.")
+            elif definition in func_defs:
+                self._record_message(definition.tree,
+                                     "W2006",
+                                     f"Overwriting `{definition.name}` function definition"
+                                     " from a lower scope.")
+
+    #TODO: Combine check use functions once warning definitions are defined externally
+    def _check_var_use(self, all_var_defs, all_var_use):
+        '''
+        Check if variables defined in this scope is used. Also check all variables used
+        in this scope are defined. Only check variables used or defined directly in this
+        scope as others will be picked up in the scope they are used/defined in.
+        '''
+        for var in self._assigned_vars:
+            if var not in all_var_use:
+                self._record_message(var.tree,
+                                     "W2007",
+                                     f"Variable `{var.name}` defined but never used.")
+        for var in self._used_vars:
+            if var not in all_var_defs:
+                self._record_message(var.tree,
+                                     "W2008",
+                                     f"Variable `{var.name}` used but never defined.")
+
+    def _check_mod_use(self, all_mod_defs, all_mod_use):
+        '''
+        Check if modules defined in this scope is used. Also check all modules used in
+        this scope are defined. Only check modules used or defined directly in this
+        scope as others will be picked up in the scope they are used/defined in.
+        '''
+        for mod in self._defined_modules:
+            if mod not in all_mod_use:
+                self._record_message(mod.tree,
+                                     "W2009",
+                                     f"Module `{mod.name}` defined but never used.")
+        for mod in self._used_modules:
+            if mod not in all_mod_defs:
+                self._record_message(mod.tree,
+                                     "W2010",
+                                     f"Module `{mod.name}` used but never defined.")
+
+    def _check_func_use(self, all_func_defs, all_func_use):
+        '''
+        Check if functions defined in this scope is used. Also check all functions used
+        in this scope are defined. Only check functions used or defined directly in this
+        scope as others will be picked up in the scope they are used/defined in.
+        '''
+        for func in self._defined_functions:
+            if func not in all_func_use:
+                self._record_message(func.tree,
+                                     "W2011",
+                                     f"Function `{func.name}` defined but never used.")
+        for func in self._used_functions:
+            if func not in all_func_defs:
+                self._record_message(func.tree,
+                                     "W2012",
+                                     f"Function `{func.name}` used but never defined.")
+
 
 class ModuleDefScope(ScopeContents):
     '''

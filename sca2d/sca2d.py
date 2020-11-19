@@ -39,22 +39,35 @@ class Analyser:
         self._parser = ScadParser()
         self._analysed_files = {}
 
+    def parse_file(self, filename):
+        try:
+            with open(filename, 'r') as file_obj:
+                scad_code = file_obj.read()
+        except (OSError, IOError) as error:
+            print(f"`{filename}`:0:0: F0002: Cannot open file.\n")
+            return None
+        try:
+            tree = self._parser.parse(scad_code)
+        except LarkError as error:
+            err_str = "\n"+str(error)
+            err_str = err_str.replace('\n', '\n   - ')
+            print(f"`{filename}`:0:0: F0001: Cannot read file due to syntax error:{err_str}\n"
+                  f"If you belive this is a bug in SCA2D please report it to us.\n")
+            return None
+        self._analysed_files[filename] = OuterScope(tree, filename)
+        return self._analysed_files[filename]
+
     def analyse_file(self, filename, output_tree=False):
         """
         Runs sca2d on the imput file
         """
         #set defaults before running
 
-        with open(filename, 'r') as file_obj:
-            scad_code = file_obj.read()
-        try:
-            tree = self._parser.parse(scad_code)
-        except LarkError as error:
-            print(f"Unable to parse file `{filename}` due to syntax error.\n"
-                  f"If you belive this is a bug in SCA2D please report it to us.\n\n{error}")
-            return False
+        scope = self.parse_file(filename)
         if output_tree:
             with open('output.sca2d', 'w') as file_obj:
-                file_obj.write(tree.pretty())
-        self._analysed_files[filename] = OuterScope(tree, filename)
+                file_obj.write(scope.tree.pretty())
+
+        scope.analyse_tree()
+        scope.print_messages()
         return True

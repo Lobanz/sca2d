@@ -6,6 +6,8 @@ information about certain objects parsed from the .scad file.
 from dataclasses import dataclass
 from lark.tree import Tree
 
+#TODO: make a base class for all of these and make the __eq__ method safer!
+
 @dataclass
 class ModuleDef:
     '''
@@ -23,6 +25,10 @@ class ModuleDef:
     def __str__(self):
         return self.name
 
+    def __eq__(self, other):
+        return self.name == other.name
+
+
 @dataclass
 class FunctionDef:
     '''
@@ -39,6 +45,9 @@ class FunctionDef:
 
     def __str__(self):
         return self.name
+
+    def __eq__(self, other):
+        return self.name == other.name
 
 @dataclass
 class ModuleCall:
@@ -59,6 +68,9 @@ class ModuleCall:
     def __str__(self):
         return self.name
 
+    def __eq__(self, other):
+        return self.name == other.name
+
 @dataclass
 class FunctionCall:
     '''
@@ -77,6 +89,9 @@ class FunctionCall:
     def __str__(self):
         return self.name
 
+    def __eq__(self, other):
+        return self.name == other.name
+
 class Variable:
     '''
     A class for a scad variable. A new Variable object is created each time the
@@ -93,3 +108,36 @@ class Variable:
 
     def __str__(self):
         return self.name
+
+    def __eq__(self, other):
+        return self.name == other.name
+
+    @property
+    def tree(self):
+        """
+        returns the token for the variable. This is the same as Variable.token.
+        Despite not being a tree this is safe to use when fidning line and column
+        numbers.
+        """
+        return self.token
+
+class UseIncStatment:
+    '''
+    Class for a scad use or include statment
+    '''
+    def __init__(self, tree):
+        self.filename = tree.children[0].value
+        self.tree = tree
+
+    def __str__(self):
+        return self.filename
+
+    def __repr__(self):
+        return f"<sca2d.scadclasses.UseIncStatment: {self.filename}>"
+
+    def __eq__(self, other):
+        if isinstance(other, str):
+            return self.filename==other
+        if isinstance(other, UseIncStatment):
+            return self.filename == other.filename
+        return False

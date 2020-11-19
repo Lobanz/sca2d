@@ -5,6 +5,7 @@ sca2d to analyse the scad code.
 
 from sca2d.scope import ScopeContents
 from sca2d import utilities
+from sca2d.scadclasses import UseIncStatment
 
 class OuterScope(ScopeContents):
     """
@@ -20,8 +21,20 @@ class OuterScope(ScopeContents):
         self._used_files = []
         self._included_files = []
         super().__init__(tree, None, top_level=True)
-        self._analyse_tree()
-        self._print_messages()
+
+    @property
+    def used_files(self):
+        '''
+        Returns a list of the files used as UseIncStatment objects.
+        '''
+        return self._used_files
+
+    @property
+    def included_files(self):
+        '''
+        Returns a list of the files included as UseIncStatment objects.
+        '''
+        return self._included_files
 
     def _printed_var_lists(self, indent=2, this_indent=0):
         def print_list(plist):
@@ -32,27 +45,33 @@ class OuterScope(ScopeContents):
         return var_lists
 
     def _count_use_include(self, statement_tree):
-        filename = statement_tree.children[0].value
         if statement_tree.data == 'use_statement':
-            self._used_files.append(filename)
+            self._used_files.append(UseIncStatment(statement_tree))
         else:
-            self._included_files.append(filename)
+            self._included_files.append(UseIncStatment(statement_tree))
 
-    def _print_messages(self):
-        for message in self.messages:
+    def print_messages(self):
+        """
+        Print all collected messages for this file.
+        """
+        for message in self.collate_messages():
             line = message.tree.line
             column = message.tree.column
             code = message.code
             message_text = message.message
             print(f'{self._filename}:{line}:{column}: {code}: {message_text}')
 
-    def _analyse_tree(self):
+
+    def analyse_tree(self):
         """
-        Perform full tree analysis for some simple things.
+        Perform analysis of the full tree and sub-scopes.
         """
         self._check_pointless_termination()
         self._check_pointless_scope()
         self._check_complicated_argument()
+        self.propogate_defs_and_use([], [], [])
+
+
 
     def _check_pointless_termination(self):
         subtrees = utilities.get_all_matching_subtrees(self._tree, 'pointless_termination')
