@@ -5,6 +5,11 @@ import argparse
 from sca2d import Analyser
 
 def parse_args():
+    """
+    This sets up the argumant parsing using the argparse module. It will automatically
+    create a help message describing all options. Run `sca2d -h` in your terminal to see
+    this description.
+    """
     parser = argparse.ArgumentParser(description="SCA2D - A static code analyser for OpenSCAD.")
     parser.add_argument("filename",
                         metavar="<filename>",

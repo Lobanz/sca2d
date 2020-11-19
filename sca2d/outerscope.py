@@ -1,7 +1,20 @@
+'''
+This module defines the OuterScope class. This is the main class needed by
+sca2d to analyse the scad code.
+'''
+
 from sca2d.scope import ScopeContents
 from sca2d import utilities
 
 class OuterScope(ScopeContents):
+    """
+    This is a child class of ScopeContents but is the only class you should
+    need to create. It will recursively create ScopeContents for each internal
+    scope. Compared to all other ScopeContents classes it has some extra variables
+    for storing used and included files as well as the filename of the file being
+    analysed.
+    """
+
     def __init__(self, tree, filename):
         self._filename = filename
         self._used_files = []

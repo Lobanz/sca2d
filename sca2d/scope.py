@@ -1,3 +1,11 @@
+'''
+This module defines the ScopeContents class and a number of its sub classes. These
+are used to count the definitions and uses of variables, modules, and functions in
+different scopes.
+
+These are all automatically generated recursivley by the OuterScope class which can
+be found in outerscope.py.
+'''
 
 from dataclasses import dataclass
 from lark.tree import Tree
@@ -12,6 +20,11 @@ class Message:
     message: str
 
 class ScopeContents:
+    '''
+    This is the base class of OuterScope and all of the module/function/control
+    scopes. It should not be used as it is.
+    All ScopeContents include the original Lark parse tree for their scope.
+    '''
     def __init__(self, tree, parent, top_level, preassigned_vars=None):
         if not top_level:
             if not isinstance(parent, ScopeContents):
@@ -32,6 +45,10 @@ class ScopeContents:
         self._parse_scope()
 
     def __str__(self):
+        """
+        The string representation of the scope is the pretty print with all the
+        whitespace stripped out except after commas.
+        """
         printstr = self.pretty(0,0)
         printstr = printstr.replace('\n','')
         printstr = printstr.replace(' ','')
@@ -39,6 +56,10 @@ class ScopeContents:
         return printstr
 
     def pretty(self, indent=2, this_indent=0):
+        """
+        This pretty prints the scope. The indent can be customised.
+        `this_indent sets the initial indent.`
+        """
         indent_txt = ' '*this_indent
 
         return (indent_txt + "{\n" +
@@ -47,6 +68,12 @@ class ScopeContents:
                 "\n"+ indent_txt + "}")
 
     def _printed_var_lists(self, indent=2, this_indent=0):
+        """
+        This is seperate from pretty print so other child classes can
+        overload it to add extra information to the print.
+        """
+        #This might be for pretty printing but it is the ugliest code in the
+        #library!
         indent_txt = ' '*this_indent
         def print_list(plist):
             return '[' + ', '.join([str(item) for item in plist]) + ']'
@@ -67,6 +94,9 @@ class ScopeContents:
         return var_lists
 
     def _record_message(self, tree, code, message):
+        """
+        Appends a message to self._messages.
+        """
         self.messages.append(Message(tree, code, message))
 
     def _parse_scope(self, overload_tree=None):
@@ -188,6 +218,11 @@ class ScopeContents:
             self._internal_scopes.append(scope)
 
     def _parse_header(self, header_tree):
+        """
+        This is used to parse the function header for both
+        definitions and calls, the argment lists are returned and
+        passd to wither parse_def_args or parse_call_args
+        """
         name = header_tree.children[0].children[0].value
         arg_trees = header_tree.children[1:]
         if utilities.is_empty_arg(arg_trees[0]):
@@ -197,6 +232,11 @@ class ScopeContents:
         return name, args
 
     def _parse_def_args(self, args):
+        """
+        This parses the arguments of a function or module definition.
+        As it is only for a definition only variables or keyword-arguments
+        (kwargs) are allowed.
+        """
         assigned_vars = []
         n_kwargs = 0
         for arg in args:
@@ -222,6 +262,11 @@ class ScopeContents:
         return n_kwargs, assigned_vars
 
     def _parse_call_args(self, args):
+        """
+        This parses the arguments of a fucnction or module call. As such
+        any matched expressions are allowed. However kwargs need to be treated
+        differently so that the assigned variable can be passed onto the new scope.
+        """
         assigned_vars = []
         n_kwargs = 0
         for arg in args:
@@ -244,15 +289,23 @@ class ScopeContents:
         return n_kwargs, assigned_vars
 
 class ModuleDefScope(ScopeContents):
+    '''
+    This is a child class of ScopeContents. It hold the defined and used variables
+    moduled and functions for the scope of a module definition. i.e. the code in the
+    braces after `module foo(a)`.
 
+    For the scope of the called module see ModuleCallScope
+    '''
     def __init__(self, tree, parent, preassigned_vars):
         super().__init__(tree, parent, top_level=False, preassigned_vars=preassigned_vars)
 
 class FunctionDefScope(ScopeContents):
     '''
+    This is a child class of ScopeContents. It hold the defined and used variables
+    (etc) for the scope of a function definition.
     Making a whole class for this scope is perhaps overkill as
     functions are simply an expression. However this exists to be
-    future-proof and consistent.
+    future-proof (if OpenSCAD introduce multi line functons) and consistent.
     '''
 
     def __init__(self, tree, parent, preassigned_vars):
@@ -270,11 +323,24 @@ class FunctionDefScope(ScopeContents):
         self._count_function_calls(func_calls)
 
 class ModuleCallScope(ScopeContents):
+    '''
+    This is a child class of ScopeContents. It hold the defined and used variables
+    moduled and functions for the scope of a module call. i.e. the code in the
+    braces of `foo(a){CODE GOES HERE}`. If a single module or flow control element
+    (if statement, for loop) follows the module rather than code in braces. This
+    class is still used to define that scope.
 
+    For the scope of the module definition see ModuleDefScope.
+    '''
     def __init__(self, tree, parent):
         super().__init__(tree, parent, top_level=False)
 
 class ControlScope(ScopeContents):
-
+    '''
+    This is a child class of ScopeContents. It hold the defined and used variables
+    moduled and functions for the scope inside a flow control statment. This is used
+    for the scopes of both `if` and `else` (seperate ControlScope for each) as well as
+    `for`, `intersection_for`, and `let`.
+    '''
     def __init__(self, tree, parent, preassigned_vars):
         super().__init__(tree, parent, top_level=False, preassigned_vars=preassigned_vars)
