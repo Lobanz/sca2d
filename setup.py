@@ -1,7 +1,7 @@
 '''Setup for the module'''
 
 __author__ = 'Julian Stirling'
-__version__ = '0.0.2'
+__version__ = '0.0.3'
 
 import sys
 from os import path
@@ -15,7 +15,7 @@ def install():
         sys.exit("Sorry, Python 2 is not supported")
 
     package_data_location = glob.glob('sca2d/lark/*.lark')
-    package_data_location = [package[12:] for package in package_data_location]
+    package_data_location = [package[6:] for package in package_data_location]
 
     this_directory = path.abspath(path.dirname(__file__))
     with open(path.join(this_directory, 'README.md'), encoding='utf-8') as file_id:
