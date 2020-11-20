@@ -34,6 +34,8 @@ def get_vars_and_funcs_in_expr(expr):
     sca2d.scadclasses.Variable objects but for the function calls they are
     lark.tree.Tree as they will require further processing in the calling scope.
     """
+    if expr.data == 'function_call':
+        return [], [expr]
     var_tokens = get_all_matching_tokens(expr , 'VARIABLE')
     func_trees = get_all_matching_subtrees(expr , 'function_call')
     variables = [Variable(token) for token in var_tokens]
