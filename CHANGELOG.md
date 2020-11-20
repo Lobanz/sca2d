@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.0.3
+
+Fixed including the lark file in the wheel.
+
 ## v0.0.2
 
 Improved file handling for include/use.
