@@ -42,6 +42,11 @@ class Analyser:
         self._parsed_files = {}
 
     def parse_file(self, file_reference):
+        '''
+        Parses the input file returns an OuterScope object. This object is also stored by the
+        Analyzer for future use. The input can either be a string containing the file path or
+        a UseIncStatment object created when a scad file parses a use or include statment.
+        '''
         if isinstance(file_reference, str):
             filename = file_reference
         elif isinstance(file_reference, UseIncStatment):

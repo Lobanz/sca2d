@@ -26,6 +26,9 @@ class OuterScope(ScopeContents):
 
     @property
     def filename(self):
+        '''
+        Returns the name of the file this outer scope represents.
+        '''
         return self._filename
 
     @property
@@ -94,13 +97,9 @@ class OuterScope(ScopeContents):
         Print all collected messages for this file.
         """
         all_messages = self.collate_messages()
-        all_messages.sort(key=lambda msg: (msg.tree.line, msg.tree.column))
+        all_messages.sort(key=lambda msg: (msg.line, msg.column))
         for message in all_messages:
-            line = message.tree.line
-            column = message.tree.column
-            code = message.code
-            message_text = message.message
-            print(f'{self._filename}:{line}:{column}: {code}: {message_text}')
+            message.pretty(self._filename)
 
     def analyse_tree(self, parsed_files):
         """
@@ -140,12 +139,12 @@ class OuterScope(ScopeContents):
     def _check_pointless_termination(self):
         subtrees = utilities.get_all_matching_subtrees(self._tree, 'pointless_termination')
         for tree in subtrees:
-            self._record_message(tree, "W0001", "Semicolon not required.")
+            self._record_message("W0001", tree)
 
     def _check_pointless_scope(self):
         subtrees = utilities.get_all_matching_subtrees(self._tree, 'pointless_scoped_block')
         for tree in subtrees:
-            self._record_message(tree, "W0002", "Empty scope.")
+            self._record_message("W0002", tree)
 
     def _check_complicated_argument(self):
         subtrees = utilities.get_all_matching_subtrees(self._tree, 'arg')
@@ -153,9 +152,7 @@ class OuterScope(ScopeContents):
             tokens = utilities.get_all_tokens(tree)
             n_tokens = len(tokens)
             if n_tokens>=8:
-                self._record_message(tree,
-                                     "W1001",
-                                     f"Overly complicated argument contains {n_tokens} tokens.")
+                self._record_message("W1001", tree, [n_tokens])
 
 def _get_scope(use_inc_statement, parsed_files):
     filename = utilities.locate_file(use_inc_statement)

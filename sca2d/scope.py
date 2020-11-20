@@ -7,17 +7,9 @@ These are all automatically generated recursivley by the OuterScope class which 
 be found in outerscope.py.
 '''
 from copy import copy
-from dataclasses import dataclass
-from lark.tree import Tree
 from sca2d import utilities
 from sca2d.scadclasses import Variable, ModuleDef, FunctionDef, ModuleCall, FunctionCall
-
-@dataclass
-class Message:
-    """Class for storing the analysis messages."""
-    tree: Tree
-    code: str
-    message: str
+from sca2d.messages import Message
 
 class ScopeContents:
     '''
@@ -109,11 +101,11 @@ class ScopeContents:
                     f"scopes: {print_scope_list(self._internal_scopes)}"]
         return var_lists
 
-    def _record_message(self, tree, code, message):
+    def _record_message(self, code, tree, args=None):
         """
         Appends a message to self._messages.
         """
-        self.messages.append(Message(tree, code, message))
+        self.messages.append(Message(code, tree, args))
 
     def _parse_scope(self, overload_tree=None):
         '''This function should be able to parse all rules in `_terminated_statements`
@@ -220,9 +212,7 @@ class ScopeContents:
             self._add_control_scope(control_scope)
 
     def _count_use_include(self, statement_tree):
-        self._record_message(statement_tree,
-                             "E1001",
-                             "`use` or `include` can only be used in the outer scope.")
+        self._record_message("E1001", statement_tree)
 
     def _add_control_scope(self, control_scope, preassigned_vars=None):
         if utilities.is_termination(control_scope):
@@ -266,15 +256,9 @@ class ScopeContents:
             elif arg.data == 'variable':
                 assigned_vars.append(Variable(arg.children[0]))
                 if n_kwargs>0:
-                    self._record_message(arg,
-                                         "E0002",
-                                         "Defining an non-keyword argument after a"
-                                         "keyword argument.")
+                    self._record_message("E0002", arg)
             else:
-                self._record_message(arg,
-                                     "E0001",
-                                     "Argument in definition should be a variable"
-                                     " or a variable with default value.")
+                self._record_message("E0001", arg)
         return n_kwargs, assigned_vars
 
     def _parse_call_args(self, args):
@@ -297,10 +281,7 @@ class ScopeContents:
                 self._used_vars += var_list
                 self._count_function_calls(func_calls)
                 if n_kwargs>0:
-                    self._record_message(arg,
-                                         "E0002",
-                                         "Defining an non-keyword argument after a"
-                                         "keyword argument.")
+                    self._record_message("E0002", arg)
 
         return n_kwargs, assigned_vars
 
@@ -345,15 +326,9 @@ class ScopeContents:
         '''
         for n, definition in enumerate(self._assigned_vars):
             if definition in self._assigned_vars[:n]:
-                self._record_message(definition.tree,
-                                     "W2001",
-                                     f"Variable `{definition.name}` overwritten within"
-                                     " scope.")
+                self._record_message("W2001", definition.tree, [definition.name])
             elif definition in var_defs:
-                self._record_message(definition.tree,
-                                     "W2002",
-                                     f"Overwriting `{definition.name}` variable from a"
-                                     " lower scope.")
+                self._record_message("W2002", definition.tree, [definition.name])
 
     def _check_overwrite_mod(self, mod_defs):
         '''
@@ -361,15 +336,9 @@ class ScopeContents:
         '''
         for n, definition in enumerate(self._defined_modules):
             if definition in self._defined_modules[:n]:
-                self._record_message(definition.tree,
-                                     "W2003",
-                                     f"Module `{definition.name}` multiply defined within"
-                                     " scope.")
+                self._record_message("W2003", definition.tree, [definition.name])
             elif definition in mod_defs:
-                self._record_message(definition.tree,
-                                     "W2004",
-                                     f"Overwriting `{definition.name}` module definition from"
-                                     " a lower scope.")
+                self._record_message("W2004", definition.tree, [definition.name])
 
     def _check_overwrite_func(self,func_defs):
         '''
@@ -377,15 +346,9 @@ class ScopeContents:
         '''
         for n, definition in enumerate(self._defined_functions):
             if definition in self._defined_functions[:n]:
-                self._record_message(definition.tree,
-                                     "W2005",
-                                     f"Function `{definition.name}` multiply defined within"
-                                     " scope.")
+                self._record_message("W2005", definition.tree, [definition.name])
             elif definition in func_defs:
-                self._record_message(definition.tree,
-                                     "W2006",
-                                     f"Overwriting `{definition.name}` function definition"
-                                     " from a lower scope.")
+                self._record_message("W2006", definition.tree, [definition.name])
 
     #TODO: Combine check use functions once warning definitions are defined externally
     def _check_var_use(self, all_var_defs, all_var_use):
@@ -396,14 +359,10 @@ class ScopeContents:
         '''
         for var in self._assigned_vars:
             if var not in all_var_use:
-                self._record_message(var.tree,
-                                     "W2007",
-                                     f"Variable `{var.name}` defined but never used.")
+                self._record_message("W2007", var.tree, [var.name])
         for var in self._used_vars:
             if var not in all_var_defs:
-                self._record_message(var.tree,
-                                     "W2008",
-                                     f"Variable `{var.name}` used but never defined.")
+                self._record_message("E2001", var.tree, [var.name])
 
     def _check_mod_use(self, all_mod_defs, all_mod_use):
         '''
@@ -413,14 +372,10 @@ class ScopeContents:
         '''
         for mod in self._defined_modules:
             if mod not in all_mod_use:
-                self._record_message(mod.tree,
-                                     "W2009",
-                                     f"Module `{mod.name}` defined but never used.")
+                self._record_message("W2008", mod.tree, [mod.name])
         for mod in self._used_modules:
             if mod not in all_mod_defs:
-                self._record_message(mod.tree,
-                                     "W2010",
-                                     f"Module `{mod.name}` used but never defined.")
+                self._record_message("E2002", mod.tree, [mod.name])
 
     def _check_func_use(self, all_func_defs, all_func_use):
         '''
@@ -430,14 +385,10 @@ class ScopeContents:
         '''
         for func in self._defined_functions:
             if func not in all_func_use:
-                self._record_message(func.tree,
-                                     "W2011",
-                                     f"Function `{func.name}` defined but never used.")
+                self._record_message("W2009", func.tree, [func.name])
         for func in self._used_functions:
             if func not in all_func_defs:
-                self._record_message(func.tree,
-                                     "W2012",
-                                     f"Function `{func.name}` used but never defined.")
+                self._record_message("E2003", func.tree, [func.name])
 
 
 class ModuleDefScope(ScopeContents):
