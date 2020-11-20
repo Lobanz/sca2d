@@ -67,7 +67,8 @@ class OuterScope(ScopeContents):
                 print(f"`{self._filename}`:{tree.line}:{tree.column}: F0003: Cannot include"
                       f" {filename} as the include definitions form a loop.\n")
             else:
-                breadcrumbs = copy(breadcrumbs).append(self._filename)
+                breadcrumbs = copy(breadcrumbs)
+                breadcrumbs.append(self._filename)
                 if filename not in parsed_files:
                     continue
                 inc_scope = parsed_files[filename]
