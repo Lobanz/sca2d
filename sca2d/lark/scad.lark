@@ -26,7 +26,7 @@ _module: module_header (module_scope|TERMINATION)
 module_scope: _module_control_or_scope
 module_header: _call_header
 
-_flow_control: (if|for|intersection_for|let)
+_flow_control: (if|for|intersection_for|assign|let)
 control_scope: _module_control_or_scope
 _c_scope_or_term: (control_scope|TERMINATION)
 
@@ -34,6 +34,7 @@ if: "if" "(" condition ")" _c_scope_or_term [else _c_scope_or_term]
 else: "else" -> else
 for: "for" "(" control_assignment_list ")" _c_scope_or_term
 intersection_for: "intersection_for" "(" control_assignment_list ")" _c_scope_or_term
+assign: "assign" "(" control_assignment_list ")" _c_scope_or_term
 let: "let" "(" control_assignment_list ")" _c_scope_or_term
 
 _assignment: assigned_var "=" _expr
@@ -51,6 +52,7 @@ _meta_element: _element
              | indexed_expr
 
 _atomic_expr: _meta_element
+            | let_expr
             | signed_expr
             | not_expr
 
@@ -87,6 +89,7 @@ arithmetic_operation: _atomic_expr (arithmetic_operator _atomic_expr)+
 ternary: condition "?" _atom_arith_tern_expr ":" _atom_arith_tern_expr
 relational_operation: _atom_arith_tern_expr (relational_operator _atom_arith_tern_expr)+
 logical_operation: _atom_arith_tern_rel_expr (logical_operator _atom_arith_tern_rel_expr)+
+let_expr: "let" "(" control_assignment_list ")" _expr
 
 condition: _expr
 

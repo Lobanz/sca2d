@@ -140,12 +140,12 @@ class OuterScope(ScopeContents):
     def _check_pointless_termination(self):
         subtrees = utilities.get_all_matching_subtrees(self._tree, 'pointless_termination')
         for tree in subtrees:
-            self._record_message("W0001", tree)
+            self._record_message("I0001", tree)
 
     def _check_pointless_scope(self):
         subtrees = utilities.get_all_matching_subtrees(self._tree, 'pointless_scoped_block')
         for tree in subtrees:
-            self._record_message("W0002", tree)
+            self._record_message("I0002", tree)
 
     def _check_complicated_argument(self):
         subtrees = utilities.get_all_matching_subtrees(self._tree, 'arg')
@@ -153,7 +153,7 @@ class OuterScope(ScopeContents):
             tokens = utilities.get_all_tokens(tree)
             n_tokens = len(tokens)
             if n_tokens>=8:
-                self._record_message("W1001", tree, [n_tokens])
+                self._record_message("I1001", tree, [n_tokens])
 
 def _get_scope(use_inc_statement, parsed_files):
     filename = utilities.locate_file(use_inc_statement)

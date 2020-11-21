@@ -91,9 +91,6 @@ MESSAGES = {
     "E2001": "Variable `%s` used but never defined.",
     "E2002": "Module `%s` used but never defined.",
     "E2003": "Function `%s` used but never defined.",
-    "W0001": "Semicolon not required",
-    "W0002": "Empty scope",
-    "W1001": "Overly complicated argument contains %s tokens.",
     "W2001": "Variable `%s` overwritten within scope.",
     "W2002": "Overwriting `%s` variable from a lower scope.",
     "W2003": "Module `%s` multiply defined within scope.",
@@ -103,4 +100,8 @@ MESSAGES = {
     "W2007": "Variable `%s` defined but never used.",
     "W2008": "Module `%s` defined but never used.",
     "W2009": "Function `%s` defined but never used.",
+    "I0001": "Semicolon not required",
+    "I0002": "Empty scope",
+    "I1001": "Overly complicated argument contains %s tokens.",
+    "D0001": "Assign is depreciated. Use a regular assignment."
 }

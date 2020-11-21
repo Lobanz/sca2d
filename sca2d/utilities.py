@@ -27,7 +27,7 @@ def is_termination(tree_or_token):
         return False
     return tree_or_token.type == 'TERMINATION'
 
-def get_vars_and_funcs_in_expr(expr):
+def get_vars_funcs_lets_in_expr(expr):
     """
     Returns a list of the variables used and functions called in the input
     expression. Two lists are returned. For variables the list is of
@@ -35,11 +35,14 @@ def get_vars_and_funcs_in_expr(expr):
     lark.tree.Tree as they will require further processing in the calling scope.
     """
     if expr.data == 'function_call':
-        return [], [expr]
-    var_tokens = get_all_matching_tokens(expr , 'VARIABLE')
+        return [], [expr], []
+    if expr.data == 'let_expr':
+        return [], [], [expr]
+    var_tokens = get_all_matching_tokens(expr , 'VARIABLE', exclude_trees='let_expr')
     func_trees = get_all_matching_subtrees(expr , 'function_call')
+    let_expr_trees = get_all_matching_subtrees(expr , 'let_expr')
     variables = [Variable(token) for token in var_tokens]
-    return variables, func_trees
+    return variables, func_trees, let_expr_trees
 
 def parse_assignment(assign_tree):
     """
@@ -48,8 +51,8 @@ def parse_assignment(assign_tree):
     """
     assigned_var = Variable(assign_tree.children[0])
     expr = assign_tree.children[1]
-    used_vars, used_functions = get_vars_and_funcs_in_expr(expr)
-    return assigned_var, used_vars, used_functions
+    used_vars, used_functions, let_exprs = get_vars_funcs_lets_in_expr(expr)
+    return assigned_var, used_vars, used_functions, let_exprs
 
 def get_all_matching_subtrees(tree, tree_name):
     """
@@ -65,15 +68,20 @@ def get_all_matching_subtrees(tree, tree_name):
             subtrees += get_all_matching_subtrees(child, tree_name)
     return subtrees
 
-def get_all_matching_tokens(tree, token):
+def get_all_matching_tokens(tree, token, exclude_trees=None):
     """
     Returns a list of all matching tokens in the order they appear in the
-    code. Tokens match if Token.Type matches the input.
+    code. Tokens match if Token. Type matches the input.
+    Any tokens inside excluded tree types are not returned.
     """
+    if exclude_trees is not None:
+        if tree.data in exclude_trees:
+            return []
+
     tokens = []
     for child in tree.children:
         if isinstance(child, Tree):
-            tokens += get_all_matching_tokens(child, token)
+            tokens += get_all_matching_tokens(child, token, exclude_trees=exclude_trees)
         else:
             if child.type == token:
                 tokens.append(child)

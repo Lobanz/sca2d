@@ -128,16 +128,25 @@ class ScopeContents:
                 self._parse_scope(child)
             elif child.data in ["for", "intersection_for", "let"]:
                 self._count_let_and_for(child)
+            elif child.data in ["assign"]:
+                self._record_message('D0001', child)
+                self._count_let_and_for(child)
             elif child.data == "if":
                 self._count_if(child)
             elif child.data in ["include_statement", "use_statement"]:
                 self._count_use_include(child)
 
     def _count_assignment(self, assign_tree):
-        assigned_var, used_vars, func_calls = utilities.parse_assignment(assign_tree)
+        assigned_var, used_vars, func_calls, let_exprs = utilities.parse_assignment(assign_tree)
         self._assigned_vars.append(assigned_var)
         self._used_vars += used_vars
         self._count_function_calls(func_calls)
+        self._count_let_exprs(let_exprs)
+
+    def _count_let_exprs(self, let_exprs):
+        for let_expr in let_exprs:
+            scope = LetExprScope(let_expr, self)
+            self._internal_scopes.append(scope)
 
     def _count_module_definition(self, mod_def_tree):
         name, args = self._parse_header(mod_def_tree.children[0])
@@ -190,19 +199,23 @@ class ScopeContents:
         control_assign_list = control_tree.children[0].children
         assigned_vars = []
         for assignment in  control_assign_list:
-            assigned_var, used_vars, func_calls  = utilities.parse_assignment(assignment)
+            assigned_var, used_vars, func_calls, let_exprs  = utilities.parse_assignment(assignment)
             assigned_vars.append(assigned_var)
             self._used_vars += used_vars
             self._count_function_calls(func_calls)
+            self._count_let_exprs(let_exprs)
+
 
         control_scope = control_tree.children[1]
         self._add_control_scope(control_scope, assigned_vars)
 
     def _count_if(self, control_tree):
         control_condition = control_tree.children[0]
-        var_list, func_calls = utilities.get_vars_and_funcs_in_expr(control_condition)
+        var_list, func_calls, let_exprs = utilities.get_vars_funcs_lets_in_expr(control_condition)
         self._used_vars += var_list
         self._count_function_calls(func_calls)
+        self._count_let_exprs(let_exprs)
+
 
         control_scope = control_tree.children[1]
         self._add_control_scope(control_scope)
@@ -247,10 +260,11 @@ class ScopeContents:
         n_kwargs = 0
         for arg in args:
             if arg.data == 'kwarg':
-                assigned_var, used_vars, func_calls  = utilities.parse_assignment(arg)
+                assigned_var, used_vars, func_calls, let_exprs  = utilities.parse_assignment(arg)
                 assigned_vars.append(assigned_var)
                 self._used_vars += used_vars
                 self._count_function_calls(func_calls)
+                self._count_let_exprs(let_exprs)
 
                 n_kwargs += 1
             elif arg.data == 'variable':
@@ -271,15 +285,17 @@ class ScopeContents:
         n_kwargs = 0
         for arg in args:
             if arg.data == 'kwarg':
-                assigned_var, used_vars, func_calls  = utilities.parse_assignment(arg)
+                assigned_var, used_vars, func_calls, let_exprs  = utilities.parse_assignment(arg)
                 assigned_vars.append(assigned_var)
                 self._used_vars += used_vars
                 self._count_function_calls(func_calls)
+                self._count_let_exprs(let_exprs)
                 n_kwargs += 1
             else:
-                var_list, func_calls = utilities.get_vars_and_funcs_in_expr(arg)
+                var_list, func_calls, let_exprs = utilities.get_vars_funcs_lets_in_expr(arg)
                 self._used_vars += var_list
                 self._count_function_calls(func_calls)
+                self._count_let_exprs(let_exprs)
                 if n_kwargs>0:
                     self._record_message("E0002", arg)
 
@@ -393,7 +409,7 @@ class ScopeContents:
 
 class ModuleDefScope(ScopeContents):
     '''
-    This is a child class of ScopeContents. It hold the defined and used variables
+    This is a child class of ScopeContents. It holds the defined and used variables
     moduled and functions for the scope of a module definition. i.e. the code in the
     braces after `module foo(a)`.
 
@@ -404,7 +420,7 @@ class ModuleDefScope(ScopeContents):
 
 class FunctionDefScope(ScopeContents):
     '''
-    This is a child class of ScopeContents. It hold the defined and used variables
+    This is a child class of ScopeContents. It holds the defined and used variables
     (etc) for the scope of a function definition.
     Making a whole class for this scope is perhaps overkill as
     functions are simply an expression. However this exists to be
@@ -421,13 +437,15 @@ class FunctionDefScope(ScopeContents):
         '''
         Overloading parse scope as the expected scope is a simply an expression
         '''
-        var_list, func_calls = utilities.get_vars_and_funcs_in_expr(self._tree)
+        var_list, func_calls, let_exprs = utilities.get_vars_funcs_lets_in_expr(self._tree)
         self._used_vars += var_list
         self._count_function_calls(func_calls)
+        self._count_let_exprs(let_exprs)
+
 
 class ModuleCallScope(ScopeContents):
     '''
-    This is a child class of ScopeContents. It hold the defined and used variables
+    This is a child class of ScopeContents. It holds the defined and used variables
     moduled and functions for the scope of a module call. i.e. the code in the
     braces of `foo(a){CODE GOES HERE}`. If a single module or flow control element
     (if statement, for loop) follows the module rather than code in braces. This
@@ -440,10 +458,36 @@ class ModuleCallScope(ScopeContents):
 
 class ControlScope(ScopeContents):
     '''
-    This is a child class of ScopeContents. It hold the defined and used variables
+    This is a child class of ScopeContents. It holds the defined and used variables
     moduled and functions for the scope inside a flow control statment. This is used
     for the scopes of both `if` and `else` (seperate ControlScope for each) as well as
-    `for`, `intersection_for`, and `let`.
+    `for`, `intersection_for`, `assign`, and `let`.
     '''
     def __init__(self, tree, parent, preassigned_vars):
         super().__init__(tree, parent, top_level=False, preassigned_vars=preassigned_vars)
+
+class LetExprScope(ScopeContents):
+    '''
+    This is a child class of ScopeContents. It holds the defined variables and the
+    used functions and variables for a let expression (i.e. let used in and expression
+    rather than let used in a module).
+    '''
+
+    def __init__(self, tree, parent):
+        # Note that because let expressions read each assigment in order they
+        # the varibale are not preassinged they are treated as part of the scope
+        super().__init__(tree, parent, top_level=False, preassigned_vars=None)
+
+    def _parse_scope(self, overload_tree=None):
+        '''
+        Parses the let expression. This will have the full let_expr tree. The two
+        children should be the list of assignments and then the actual final expression.
+        '''
+        assigment_list = self._tree.children[0].children
+        final_expr = self._tree.children[1]
+        for assignment in assigment_list:
+            self._count_assignment(assignment)
+        var_list, func_calls, let_exprs = utilities.get_vars_funcs_lets_in_expr(final_expr)
+        self._used_vars += var_list
+        self._count_function_calls(func_calls)
+        self._count_let_exprs(let_exprs)
