@@ -38,7 +38,7 @@ def get_vars_funcs_lets_in_expr(expr):
         return [], [expr], []
     if expr.data == 'let_expr':
         return [], [], [expr]
-    var_tokens = get_all_matching_tokens(expr , 'VARIABLE', exclude_trees='let_expr')
+    var_tokens = get_all_matching_tokens(expr , 'VARIABLE', exclude_trees=['let_expr','echo_func'])
     func_trees = get_all_matching_subtrees(expr , 'function_call')
     let_expr_trees = get_all_matching_subtrees(expr , 'let_expr')
     variables = [Variable(token) for token in var_tokens]

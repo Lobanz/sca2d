@@ -55,6 +55,7 @@ _atomic_expr: _meta_element
             | let_expr
             | signed_expr
             | not_expr
+            | echo_func_expr
 
 _atom_arith_expr: _atomic_expr
                 | arithmetic_operation
@@ -80,6 +81,8 @@ parenth_expr: "(" _expr ")"
 indexed_expr: _meta_element "[" index "]"
 not_expr: "!" _atomic_expr
 index: _expr
+echo_func_expr: echo_func _expr
+echo_func: "echo" "(" _arglist ")"
 
 signed_expr: sign _atomic_expr
 sign: "+"  -> plus
@@ -108,7 +111,8 @@ iterator: "[" _expr (":" _expr)~1..2 "]"
 VARIABLE: /[a-zA-Z_$][a-zA-Z0-9_]*/
 CALL_NAME: /[a-zA-Z_][a-zA-Z0-9_]*/ 
 name: CALL_NAME
-_call_header: name "(" [arg ("," arg)*] ")"
+_arglist: arg ("," arg)*
+_call_header: name "(" _arglist")"
 arg: _expr | kwarg
 
 arithmetic_operator: "+"  -> plus
