@@ -34,13 +34,20 @@ def get_vars_funcs_lets_in_expr(expr):
     sca2d.scadclasses.Variable objects but for the function calls they are
     lark.tree.Tree as they will require further processing in the calling scope.
     """
+    excluded_trees = ['let_expr','echo_func', 'list_comp_expr']
     if expr.data == 'function_call':
         return [], [expr], []
     if expr.data == 'let_expr':
         return [], [], [expr]
-    var_tokens = get_all_matching_tokens(expr , 'VARIABLE', exclude_trees=['let_expr','echo_func'])
-    func_trees = get_all_matching_subtrees(expr , 'function_call')
-    let_expr_trees = get_all_matching_subtrees(expr , 'let_expr')
+    var_tokens = get_all_matching_tokens(expr,
+                                         'VARIABLE',
+                                         exclude_trees=excluded_trees)
+    func_trees = get_all_matching_subtrees(expr , 'function_call', exclude_trees=excluded_trees)
+    lc_trees = get_all_matching_subtrees(expr , 'list_comp_expr', include_nested=False)
+    #TODO: Make an expression class and then pass back LC_trees for processing into scopes
+    if len(lc_trees)>0:
+        print('This expression contains list comprehensions! SCA2D does not parse them properly yet!')
+    let_expr_trees = get_all_matching_subtrees(expr , 'let_expr', include_nested=False)
     variables = [Variable(token) for token in var_tokens]
     return variables, func_trees, let_expr_trees
 
@@ -54,18 +61,29 @@ def parse_assignment(assign_tree):
     used_vars, used_functions, let_exprs = get_vars_funcs_lets_in_expr(expr)
     return assigned_var, used_vars, used_functions, let_exprs
 
-def get_all_matching_subtrees(tree, tree_name):
+def get_all_matching_subtrees(tree, tree_name, include_nested=True, exclude_trees=None):
     """
     Returns a list of all matching subtrees in the order they appear in the
     code. Trees match if Tree.data (i.e. the rule name in the .lark definion)
-    matches the input "tree_name".
+    matches the input "tree_name". If include nested then nested trees of the
+    same type will be found.
     """
+    if exclude_trees is not None:
+        if tree.data in exclude_trees:
+            return []
+
     subtrees = []
     for child in tree.children:
         if isinstance(child, Tree):
             if child.data == tree_name:
                 subtrees.append(child)
-            subtrees += get_all_matching_subtrees(child, tree_name)
+                if not include_nested:
+                    # Don't try to match subtrees if include_nested is false
+                    continue
+            subtrees += get_all_matching_subtrees(child,
+                                                  tree_name,
+                                                  include_nested=include_nested,
+                                                  exclude_trees=exclude_trees)
     return subtrees
 
 def get_all_matching_tokens(tree, token, exclude_trees=None):

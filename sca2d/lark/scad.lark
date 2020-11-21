@@ -30,9 +30,11 @@ _flow_control: (if|for|intersection_for|assign|let)
 control_scope: _module_control_or_scope
 _c_scope_or_term: (control_scope|TERMINATION)
 
-if: "if" "(" condition ")" _c_scope_or_term [else _c_scope_or_term]
+if: _if_header _c_scope_or_term [else _c_scope_or_term]
+_if_header: "if" "(" condition ")"
 else: "else" -> else
-for: "for" "(" control_assignment_list ")" _c_scope_or_term
+for: _for_header _c_scope_or_term
+_for_header: "for" "(" control_assignment_list ")"
 intersection_for: "intersection_for" "(" control_assignment_list ")" _c_scope_or_term
 assign: "assign" "(" control_assignment_list ")" _c_scope_or_term
 let: "let" "(" control_assignment_list ")" _c_scope_or_term
@@ -104,12 +106,34 @@ assigned_var: VARIABLE
 variable: VARIABLE
 number: NUMBER
 string: ESCAPED_STRING
-list: "[" [_expr ("," _expr)*] "]"
+
+_expr_or_lcomp_expr: _expr
+                   | list_comp_expr
+
+
+//list comprehension expressions
+list_comp_expr: lc_for
+              | lc_if
+              | lc_each
+              | lc_for_c_style
+
+//list comprehention version of for and if
+lc_for: _for_header _expr_or_lcomp_expr
+lc_if: _if_header _expr_or_lcomp_expr [else _expr_or_lcomp_expr]
+
+//list comprehension each statement
+lc_each: "each "_expr_or_lcomp_expr
+
+//The "c-style" list comprehension for - This one hurts my head!
+c_stlye_for_assignment: "(" control_assignment_list ";" condition ";" control_assignment_list ")"
+lc_for_c_style: "for" c_stlye_for_assignment _expr_or_lcomp_expr
+
+list: "[" [_expr_or_lcomp_expr ("," _expr_or_lcomp_expr)*] "]"
 iterator: "[" _expr (":" _expr)~1..2 "]"
 
 
 VARIABLE: /[a-zA-Z_$][a-zA-Z0-9_]*/
-CALL_NAME: /[a-zA-Z_][a-zA-Z0-9_]*/ 
+CALL_NAME: /[a-zA-Z_][a-zA-Z0-9_]*/
 name: CALL_NAME
 _arglist: arg ("," arg)*
 _call_header: name "(" _arglist")"
