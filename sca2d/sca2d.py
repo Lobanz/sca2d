@@ -73,7 +73,7 @@ class Analyser:
         self._parsed_files[filename] = OuterScope(tree, filename)
         return self._parsed_files[filename]
 
-    def analyse_file(self, filename, output_tree=False):
+    def analyse_file(self, filename, output_tree=False, colour=False):
         """
         Runs sca2d on the imput file
         """
@@ -89,7 +89,7 @@ class Analyser:
         self._parse_required_files(scope)
 
         scope.analyse_tree(self._parsed_files)
-        scope.print_messages()
+        scope.print_messages(colour)
         return True
 
     def _parse_required_files(self, scope):

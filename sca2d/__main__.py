@@ -18,6 +18,10 @@ def parse_args():
     parser.add_argument("--output-tree",
                         help="Output the parse tree to output.sca2d",
                         action="store_true")
+    parser.add_argument("--colour",
+                        help=("Use colour when outputting the warning messages."
+                              "May not work as expected in all terminals."),
+                        action="store_true")
     return parser.parse_args()
 
 def main():
@@ -27,7 +31,9 @@ def main():
     '''
     args = parse_args()
     analyser = Analyser()
-    parsed = analyser.analyse_file(args.filename, output_tree=args.output_tree)
+    parsed = analyser.analyse_file(args.filename,
+                                   output_tree=args.output_tree,
+                                   colour=args.colour)
     if parsed:
         sys.exit(0)
     else:

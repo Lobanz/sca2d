@@ -3,6 +3,7 @@ Defines the messages used by SCA2D when checks fail.
 '''
 
 import logging
+from colorama import Fore, Back, Style
 
 class Message:
     """Class for storing the analysis messages."""
@@ -64,11 +65,21 @@ class Message:
             return message_txt%self.args
         return message_txt
 
-    def pretty(self, filename):
+    def pretty(self, filename, colour=False):
         '''
         Pretty printing the error message. Requires the filename.
         '''
-        print(f'{filename}:{self.line}:{self.column}: {self.code}: {self.message}')
+        msg = f'{filename}:{self.line}:{self.column}: {self.code}: {self.message}'
+        if colour:
+            if self.code.startswith('F'):
+                msg = Back.RED + msg + Style.RESET_ALL
+            elif self.code.startswith('E'):
+                msg = Fore.RED + msg + Style.RESET_ALL
+            elif self.code.startswith('W'):
+                msg = Fore.YELLOW + msg + Style.RESET_ALL
+        return msg
+
+
 
 
 

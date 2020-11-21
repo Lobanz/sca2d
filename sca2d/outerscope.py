@@ -93,14 +93,14 @@ class OuterScope(ScopeContents):
         else:
             self._included_files.append(UseIncStatment(statement_tree, self._filename))
 
-    def print_messages(self):
+    def print_messages(self, colour=False):
         """
         Print all collected messages for this file.
         """
         all_messages = self.collate_messages()
         all_messages.sort(key=lambda msg: (msg.line, msg.column))
         for message in all_messages:
-            message.pretty(self._filename)
+            print(message.pretty(self._filename, colour=colour))
 
     def analyse_tree(self, parsed_files):
         """
