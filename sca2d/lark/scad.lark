@@ -134,10 +134,9 @@ list: "[" [_expr_or_lcomp_expr ("," _expr_or_lcomp_expr)*] "]"
 iterator: "[" _expr (":" _expr)~1..2 "]"
 
 //openscad doesn't really have attributes but they are allowing .x .y .z to index
-//I call this attribure for lack of a better name. The openscad parser will allow any name
-// that the variable can have.
+//I call this attribure for lack of a better name.
 ATTRIBUTE: /[a-zA-Z_$][a-zA-Z0-9_]*/
-VARIABLE: /[a-zA-Z_$][a-zA-Z0-9_]*/
+VARIABLE: /(?:\$|(?:[0-9]*)?[a-zA-Z_])[a-zA-Z0-9_]*/
 CALL_NAME: /[a-zA-Z_][a-zA-Z0-9_]*/
 name: CALL_NAME
 _arglist: arg ("," arg)*
