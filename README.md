@@ -4,13 +4,33 @@
 
 This is an experimental linter for OpenSCAD. The focus is to properly lex the `.scad` files so that we can test for dangerous code like redefining variable from other scopes. SCA2D is in a very early stage of development.
 
-## How to run
+## How to install
 
-Once installed you should be able to run SCA2D from the terminal. To see the help screen run:
+If you have Python 3.6 or later installed on your machine (and on the PATH) you can install SCA2D from PyPi by running the following command from a terminal
+
+    pip install sca2d
+
+to upgrade your current versions of SCA2D run:
+
+    pip install sca2d --upgrade
+
+You can check that SCA2D is installed by running the following:
 
     sca2d -h
 
-To analysyse a `.scad` file run:
+you should see a help screen.
+
+### Install issues
+
+If you have problems with installation possible problems include:
+
+* You may need to run `pip3` instead of `pip`
+* Python may not be on the PATH, this often happens in Windows depending on how python was installed
+* Python and PIP are on the path but SCA2D isn't. This normally happens if Python is installed through the Windows store. It is best to install Python from [python.org](https://www.python.org/downloads/)
+
+## How to run
+
+To analyse a `.scad` file run:
 
     sca2d filename.scad
 This will print the any code messages to the screen.
@@ -36,4 +56,4 @@ the tree will be printed into a file called `output.sca2d`.
 
 ## How to get involved
 
-The best way to get involved is to find bugs and open and issue. You could also make changes and open a MR, but the code is a little unstructured right now so it may be worth discussing changes in an issue thread first.
+The best way to get involved is to find bugs and then [open an issue](https://gitlab.com/bath_open_instrumentation_group/sca2d/-/issues). You could also make changes and open a merge request.
