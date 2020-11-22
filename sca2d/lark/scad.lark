@@ -37,7 +37,8 @@ for: _for_header _c_scope_or_term
 _for_header: "for" "(" control_assignment_list ")"
 intersection_for: "intersection_for" "(" control_assignment_list ")" _c_scope_or_term
 assign: "assign" "(" control_assignment_list ")" _c_scope_or_term
-let: "let" "(" control_assignment_list ")" _c_scope_or_term
+let: _let_header _c_scope_or_term
+_let_header: "let" "(" control_assignment_list ")"
 
 _assignment: assigned_var "=" _expr
 variable_assignment: _assignment TERMINATION
@@ -96,7 +97,7 @@ arithmetic_operation: _atomic_expr (arithmetic_operator _atomic_expr)+
 ternary: condition "?" _atom_arith_tern_expr ":" _atom_arith_tern_expr
 relational_operation: _atom_arith_tern_expr (relational_operator _atom_arith_tern_expr)+
 logical_operation: _atom_arith_tern_rel_expr (logical_operator _atom_arith_tern_rel_expr)+
-let_expr: "let" "(" control_assignment_list ")" _expr
+let_expr: _let_header _expr
 
 condition: _expr
 
@@ -118,6 +119,7 @@ list_comp_expr: lc_for
               | lc_if
               | lc_each
               | lc_for_c_style
+              | lc_let_expr
 
 //list comprehention version of for and if
 lc_for: _for_header _expr_or_lcomp_expr
@@ -125,6 +127,10 @@ lc_if: _if_header _expr_or_lcomp_expr [else _expr_or_lcomp_expr]
 
 //list comprehension each statement
 lc_each: "each "_expr_or_lcomp_expr
+
+//There is not really a list comprehension let. But it is needed because it can be used in
+// the middle of a list comp and needs to match another list comp afterwards
+lc_let_expr: _let_header _expr_or_lcomp_expr
 
 //The "c-style" list comprehension for - This one hurts my head!
 c_stlye_for_assignment: "(" control_assignment_list ";" condition ";" control_assignment_list ")"
