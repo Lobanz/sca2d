@@ -9,9 +9,15 @@ def print_messages(messages, filename, colour=False):
     """
     Print all collected messages for this file.
     """
-    messages.sort(key=lambda msg: (msg.line, msg.column))
-    for message in messages:
-        print(message.pretty(filename, colour=colour))
+    if len(messages) > 0:
+        messages.sort(key=lambda msg: (msg.line, msg.column))
+        for message in messages:
+            print(message.pretty(filename, colour=colour))
+    else:
+        no_msg_text = (f"{filename} passed all checks!")
+        if colour:
+            no_msg_text = Fore.GREEN + no_msg_text + Style.RESET_ALL
+        print(no_msg_text)
 
 class Message:
     """Class for storing the analysis messages."""
