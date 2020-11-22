@@ -110,7 +110,7 @@ class OuterScope(ScopeContents):
         if self._filename in breadcrumbs:
             print(f"`{self._filename}`:{self._tree.line}:{self._tree.column}:"
                   f" F0003: Cannot include {self._filename} as the include definitions"
-                  " form a loop.\n")
+                  f" form a loop.\n [{' > '.join(breadcrumbs)}]")
         breadcrumbs.append(self._filename)
 
         all_def_var = []
@@ -128,9 +128,9 @@ class OuterScope(ScopeContents):
                     # File has not been parsed, warning already printed
                     #TODO: The analyser should save the message and pass it to here
                     continue
-                [_, mod_defs, func_defs] = self.get_external_defintions(parsed_files,
-                                                                        [self._filename],
-                                                                        inc_only=True)
+                [_, mod_defs, func_defs] = used_scope.get_external_defintions(parsed_files,
+                                                                              breadcrumbs,
+                                                                              inc_only=True)
                 all_def_mod += mod_defs
                 all_def_func += func_defs
 
@@ -173,6 +173,12 @@ class OuterScope(ScopeContents):
             n_tokens = len(tokens)
             if n_tokens>=8:
                 self._record_message("I1001", tree, [n_tokens])
+
+    def _check_invalid_attributes(self):
+        attrs = utilities.get_all_matching_tokens(self._tree, "ATTRIBUTE")
+        for attr in attrs:
+            if attr.value not in ['x', 'y', 'z']:
+                self._record_message("E2004", attr)
 
 def _get_scope(use_inc_statement, parsed_files):
     filename = utilities.locate_file(use_inc_statement)

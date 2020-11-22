@@ -91,6 +91,7 @@ MESSAGES = {
     "E2001": "Variable `%s` used but never defined.",
     "E2002": "Module `%s` used but never defined.",
     "E2003": "Function `%s` used but never defined.",
+    "E2004": "Attribute style indexing can only use `.x`, `.y` or `.z`",
     "W2001": "Variable `%s` overwritten within scope.",
     "W2002": "Overwriting `%s` variable from a lower scope.",
     "W2003": "Module `%s` multiply defined within scope.",
