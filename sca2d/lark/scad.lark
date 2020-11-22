@@ -22,7 +22,7 @@ function_scope: _expr
 
 _module_control_or_scope: (_flow_or_mod_call|modified_flow_or_mod_call|_scoped_block)
 
-modified_flow_or_mod_call: modifier _flow_or_mod_call
+modified_flow_or_mod_call: modifier (_flow_or_mod_call|modified_flow_or_mod_call)
 _flow_or_mod_call: (_flow_control|module_call)
 module_call: _module
 _module: module_header (module_scope|TERMINATION)
