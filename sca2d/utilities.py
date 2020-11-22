@@ -6,6 +6,30 @@ import platform
 from lark.tree import Tree
 from sca2d.scadclasses import Variable
 
+
+class DummyTree():
+    '''
+    A dummy lark tree for the message class when no tree is available.
+    Returns zero for line or column
+    '''
+
+    def __init__(self):
+        pass
+
+    @property
+    def line(self):
+        '''
+        Line of the dummy tree is always zero
+        '''
+        return 0
+
+    @property
+    def column(self):
+        '''
+        Column of the dummy tree is always zero
+        '''
+        return 0
+
 def is_empty_arg(tree):
     """
     Checks if an argument is empty. This is needed becuse

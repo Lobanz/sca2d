@@ -5,6 +5,14 @@ Defines the messages used by SCA2D when checks fail.
 import logging
 from colorama import Fore, Back, Style
 
+def print_messages(messages, filename, colour=False):
+    """
+    Print all collected messages for this file.
+    """
+    messages.sort(key=lambda msg: (msg.line, msg.column))
+    for message in messages:
+        print(message.pretty(filename, colour=colour))
+
 class Message:
     """Class for storing the analysis messages."""
 
@@ -79,12 +87,10 @@ class Message:
                 msg = Fore.YELLOW + msg + Style.RESET_ALL
         return msg
 
-
-
-
-
-
 MESSAGES = {
+    "F0001": ("Cannot read file due to syntax error:%s\nIf you belive"
+              " this is a bug in SCA2D please report it to us.\n"),
+    "F0002": "Cannot open file.",
     "E0001": "Argument in definition should be a variable or a variable with default value.",
     "E0002": "Defining an non-keyword argument after a keyword argument.",
     "E1001": "`use` or `include` can only be used in the outer scope.",
@@ -92,6 +98,10 @@ MESSAGES = {
     "E2002": "Module `%s` used but never defined.",
     "E2003": "Function `%s` used but never defined.",
     "E2004": "Attribute style indexing can only use `.x`, `.y` or `.z`",
+    "E3001": ("Cannot read file `%s` due to syntax error:%s\n[%s]\nIf you belive"
+              " this is a bug in SCA2D please report it to us."),
+    "F3002": "Cannot open file `%s`.\n[%s]",
+    "E3003": "Cannot include %s as the include definitions form a loop.\n [%s]",
     "W2001": "Variable `%s` overwritten within scope.",
     "W2002": "Overwriting `%s` variable from a lower scope.",
     "W2003": "Module `%s` multiply defined within scope.",

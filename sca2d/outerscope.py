@@ -8,6 +8,7 @@ from sca2d.scope import ScopeContents
 from sca2d import utilities
 from sca2d.scadclasses import UseIncStatment
 from sca2d.definitions import SCAD_VARS, SCAD_MODS, SCAD_FUNCS
+from sca2d.messages import Message
 
 class OuterScope(ScopeContents):
     """
@@ -59,25 +60,17 @@ class OuterScope(ScopeContents):
         else:
             self._included_files.append(UseIncStatment(statement_tree, self._filename))
 
-    def print_messages(self, colour=False):
+    def analyse_tree(self, analyser):
         """
-        Print all collected messages for this file.
-        """
-        all_messages = self.collate_messages()
-        all_messages.sort(key=lambda msg: (msg.line, msg.column))
-        for message in all_messages:
-            print(message.pretty(self._filename, colour=colour))
-
-    def analyse_tree(self, parsed_files):
-        """
-        Perform analysis of the full tree and sub-scopes.
+        Perform analysis of the full tree and sub-scopes. The analyser is taken
+        as an input to analyse inlcuded or used files
         """
         self._check_pointless_termination()
         self._check_pointless_scope()
         self._check_complicated_argument()
-        self._check_defintions(parsed_files)
+        self._check_defintions(analyser)
 
-    def _check_defintions(self, parsed_files):
+    def _check_defintions(self, analyser):
         all_def_var = copy(SCAD_VARS)
         all_def_mod = copy(SCAD_MODS)
         all_def_func = copy(SCAD_FUNCS)
@@ -85,16 +78,18 @@ class OuterScope(ScopeContents):
         #To get the definitions from use and included files we run the same import
         #as any other file including this file with an include statment. We just
         # do not count the definitions from this file. Hence count_own being off.
-        [var_defs, mod_defs, func_defs] = self.get_external_defintions(parsed_files,
-                                                                       count_own=False)
-        all_def_var += var_defs
-        all_def_mod += mod_defs
-        all_def_func += func_defs
+        defs_and_msgs = self.get_external_defintions(analyser,count_own=False)
+        all_def_var += defs_and_msgs[0]
+        all_def_mod += defs_and_msgs[1]
+        all_def_func += defs_and_msgs[2]
+
+        for message in defs_and_msgs[3]:
+            self.messages.append(message)
 
         self.propogate_defs_and_use(all_def_var, all_def_mod, all_def_func)
 
     def get_external_defintions(self,
-                                parsed_files,
+                                analyser,
                                 breadcrumbs=None,
                                 count_own=True,
                                 inc_only=False):
@@ -103,51 +98,53 @@ class OuterScope(ScopeContents):
         include statment. Count own should only be false when this is being called
         from itself.
         """
-        if breadcrumbs is None:
-            breadcrumbs = []
-        else:
-            breadcrumbs = copy(breadcrumbs)
-        if self._filename in breadcrumbs:
-            print(f"`{self._filename}`:{self._tree.line}:{self._tree.column}:"
-                  f" F0003: Cannot include {self._filename} as the include definitions"
-                  f" form a loop.\n [{' > '.join(breadcrumbs)}]")
-        breadcrumbs.append(self._filename)
+        breadcrumbs, message = self._check_and_append_breadcrumbs(breadcrumbs)
+        if message is not None:
+            return [], [], [], message
 
         all_def_var = []
         all_def_mod = []
         all_def_func = []
+        #The message raised when getting external definitions
+        all_msgs = []
         if count_own:
             all_def_var += self._assigned_vars
             all_def_mod += self._defined_modules
             all_def_func += self._defined_functions
 
         if not inc_only:
-            for used_file in self._used_files:
-                used_scope = _get_scope(used_file, parsed_files)
-                if used_scope is None:
-                    # File has not been parsed, warning already printed
-                    #TODO: The analyser should save the message and pass it to here
-                    continue
-                [_, mod_defs, func_defs] = used_scope.get_external_defintions(parsed_files,
-                                                                              breadcrumbs,
-                                                                              inc_only=True)
-                all_def_mod += mod_defs
-                all_def_func += func_defs
+            defs = _loop_over_external_files(self._used_files,
+                                             analyser,
+                                             breadcrumbs,
+                                             inc_only=True)
+            all_def_mod += defs[1]
+            all_def_func += defs[2]
+            all_msgs += defs[3]
 
-        for inc_file in self._included_files:
-            inc_scope = _get_scope(inc_file, parsed_files)
-            if inc_scope is None:
-                # File has not been parsed, warning already printed
-                #TODO: The analyser should save the message and pass it to here
-                continue
-            def_var, def_mod, def_func = inc_scope.get_external_defintions(parsed_files,
-                                                                           breadcrumbs,
-                                                                           inc_only=inc_only)
-            all_def_var += def_var
-            all_def_mod += def_mod
-            all_def_func += def_func
+        defs = _loop_over_external_files(self._included_files,
+                                         analyser,
+                                         breadcrumbs,
+                                         inc_only=inc_only)
+        all_def_var += defs[0]
+        all_def_mod += defs[1]
+        all_def_func += defs[2]
+        all_msgs += defs[3]
 
-        return all_def_var, all_def_mod, all_def_func
+        return all_def_var, all_def_mod, all_def_func, all_msgs
+
+    def _check_and_append_breadcrumbs(self, breadcrumbs):
+        if breadcrumbs is None:
+            breadcrumbs = []
+        else:
+            breadcrumbs = copy(breadcrumbs)
+        if self._filename in breadcrumbs:
+            crumb_str = ' > '.join(breadcrumbs)
+            breadcrumbs.append(self._filename)
+            message = Message("E3003", self._tree, [self._filename, crumb_str])
+        else:
+            breadcrumbs.append(self._filename)
+            message = None
+        return breadcrumbs, message
 
     def get_use_defintions(self):
         """
@@ -180,8 +177,29 @@ class OuterScope(ScopeContents):
             if attr.value not in ['x', 'y', 'z']:
                 self._record_message("E2004", attr)
 
-def _get_scope(use_inc_statement, parsed_files):
-    filename = utilities.locate_file(use_inc_statement)
-    if filename  in parsed_files:
-        return parsed_files[filename]
-    return None
+def _loop_over_external_files(file_list, analyser, breadcrumbs, inc_only):
+    all_defs_and_msgs = [[], [], [], []]
+    for file_ref in file_list:
+        file_scope = analyser.get_scope(file_ref)
+        if isinstance(file_scope, Message):
+            err_breadcrumbs = copy(breadcrumbs)
+            err_breadcrumbs.append(file_ref.filename)
+            message = file_scope
+            #Overwrite the dummy mesage tree with the tree of calling statment
+            if message.code == "F0001":
+                args = [file_ref.filename, message.args[0], ' > '.join(err_breadcrumbs)]
+                message = Message("E3001", file_ref.tree, args)
+            if message.code == "F0002":
+                args = [file_ref.filename, ' > '.join(err_breadcrumbs)]
+                message = Message("E3002", file_ref.tree, args)
+            all_defs_and_msgs[3].append(message)
+            continue
+        defs_and_msgs = file_scope.get_external_defintions(analyser,
+                                                           breadcrumbs,
+                                                           inc_only=inc_only)
+        for message in defs_and_msgs[3]:
+            #Also overwrite tree with calling statment for any messages raise before.
+            message.tree = file_ref.tree
+        #Concatenate the variable, module and function definition lists
+        all_defs_and_msgs = [i+j for i, j in zip(all_defs_and_msgs, defs_and_msgs)]
+    return all_defs_and_msgs

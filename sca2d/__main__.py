@@ -22,6 +22,9 @@ def parse_args():
                         help=("Use colour when outputting the warning messages."
                               "May not work as expected in all terminals."),
                         action="store_true")
+    parser.add_argument("--verbose",
+                        help=("Put SCA2D into verbose mode."),
+                        action="store_true")
     return parser.parse_args()
 
 def main():
@@ -30,7 +33,7 @@ def main():
     analysis to the screen
     '''
     args = parse_args()
-    analyser = Analyser()
+    analyser = Analyser(verbose=args.verbose)
     parsed = analyser.analyse_file(args.filename,
                                    output_tree=args.output_tree,
                                    colour=args.colour)
