@@ -55,6 +55,8 @@ class Analyser:
             raise TypeError('Analyser.parse_file cannot accept an input of type '
                             f'{type(file_reference)}')
 
+        if filename in self._parsed_files:
+            return None
         print(f'parsing {filename}')
         try:
             with open(filename, 'r') as file_obj:
@@ -92,24 +94,27 @@ class Analyser:
         scope.print_messages(colour)
         return True
 
-    def _parse_required_files(self, scope):
-        self._parse_used_files(scope)
-        self._parse_included_files(scope)
+    def _parse_required_files(self, scope, inc_only=False):
+        '''
+        Looping through all files here and then looping through again
+        inside the outer scope may need to change once we allow running
+        multiple files at once!
+        '''
+        # This hurts my head a little but it seems that the include/use chain can
+        # works as follows:
+        # Includes will read "used" files and included files
+        # Used files will only inlcude files
+        # However once there is one use in a chain an include will no longer use files!!
 
-    def _parse_used_files(self, scope):
-        used_files = scope.used_files
-        for used_file in used_files:
-            if used_file.filename not in self._parsed_files:
-                self.parse_file(used_file)
+        if not inc_only:
+            used_files = scope.used_files
+            for used_file in used_files:
+                used_scope = self.parse_file(used_file)
+                if used_scope is not None:
+                    self._parse_required_files(used_scope, inc_only=True)
 
-    def _parse_included_files(self, scope):
         included_files = scope.included_files
         for inc_file in included_files:
-            if inc_file.filename not in self._parsed_files:
-                inc_scope = self.parse_file(inc_file)
-                if inc_scope is None:
-                    continue
-                extra_includes = inc_scope.included_files
-                for extra_include in extra_includes:
-                    if extra_include not in [included_files, scope.filename]:
-                        included_files.append(extra_include)
+            inc_scope = self.parse_file(inc_file)
+            if inc_scope is not None:
+                self._parse_required_files(inc_scope, inc_only=inc_only)

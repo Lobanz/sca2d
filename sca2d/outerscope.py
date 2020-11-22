@@ -45,40 +45,6 @@ class OuterScope(ScopeContents):
         '''
         return copy(self._included_files)
 
-    def get_use_defintions(self):
-        """
-        The definitions passed onto a file that when this file is used with a
-        `use` statment.
-        """
-        return self._defined_modules, self._defined_functions
-
-    def get_include_defintions(self, parsed_files, breadcrumbs):
-        """
-        The definitions passed onto a file that when this file is used with a
-        `use` statment.
-        """
-        all_def_var = copy(self._assigned_vars)
-        all_def_mod = copy(self._defined_modules)
-        all_def_func = copy(self._defined_functions)
-        for inc_file in self._included_files:
-            filename = utilities.locate_file(inc_file)
-            if filename in breadcrumbs:
-                tree = inc_file.tree
-                print(f"`{self._filename}`:{tree.line}:{tree.column}: F0003: Cannot include"
-                      f" {filename} as the include definitions form a loop.\n")
-            else:
-                breadcrumbs = copy(breadcrumbs)
-                breadcrumbs.append(self._filename)
-                if filename not in parsed_files:
-                    continue
-                inc_scope = parsed_files[filename]
-                def_var, def_mod, def_func = inc_scope.get_include_defintions(parsed_files,
-                                                                              breadcrumbs)
-                all_def_var += def_var
-                all_def_mod += def_mod
-                all_def_func += def_func
-        return all_def_var, all_def_mod, all_def_func
-
     def _printed_var_lists(self, indent=2, this_indent=0):
         def print_list(plist):
             return '[' + ', '.join([str(item) for item in plist]) + ']'
@@ -115,27 +81,80 @@ class OuterScope(ScopeContents):
         all_def_var = copy(SCAD_VARS)
         all_def_mod = copy(SCAD_MODS)
         all_def_func = copy(SCAD_FUNCS)
-        for used_file in self._used_files:
-            used_scope = _get_scope(used_file, parsed_files)
-            if used_scope is None:
-                # File has not been parsed, warning already printed
-                continue
-            [mod_defs, func_defs] = used_scope.get_use_defintions()
-            all_def_mod += mod_defs
-            all_def_func += func_defs
+
+        #To get the definitions from use and included files we run the same import
+        #as any other file including this file with an include statment. We just
+        # do not count the definitions from this file. Hence count_own being off.
+        [var_defs, mod_defs, func_defs] = self.get_external_defintions(parsed_files,
+                                                                       count_own=False)
+        all_def_var += var_defs
+        all_def_mod += mod_defs
+        all_def_func += func_defs
+
+        self.propogate_defs_and_use(all_def_var, all_def_mod, all_def_func)
+
+    def get_external_defintions(self,
+                                parsed_files,
+                                breadcrumbs=None,
+                                count_own=True,
+                                inc_only=False):
+        """
+        The definitions passed onto a file that when this file is included with and
+        include statment. Count own should only be false when this is being called
+        from itself.
+        """
+        if breadcrumbs is None:
+            breadcrumbs = []
+        else:
+            breadcrumbs = copy(breadcrumbs)
+        if self._filename in breadcrumbs:
+            print(f"`{self._filename}`:{self._tree.line}:{self._tree.column}:"
+                  f" F0003: Cannot include {self._filename} as the include definitions"
+                  " form a loop.\n")
+        breadcrumbs.append(self._filename)
+
+        all_def_var = []
+        all_def_mod = []
+        all_def_func = []
+        if count_own:
+            all_def_var += self._assigned_vars
+            all_def_mod += self._defined_modules
+            all_def_func += self._defined_functions
+
+        if not inc_only:
+            for used_file in self._used_files:
+                used_scope = _get_scope(used_file, parsed_files)
+                if used_scope is None:
+                    # File has not been parsed, warning already printed
+                    #TODO: The analyser should save the message and pass it to here
+                    continue
+                [_, mod_defs, func_defs] = self.get_external_defintions(parsed_files,
+                                                                        [self._filename],
+                                                                        inc_only=True)
+                all_def_mod += mod_defs
+                all_def_func += func_defs
 
         for inc_file in self._included_files:
             inc_scope = _get_scope(inc_file, parsed_files)
             if inc_scope is None:
                 # File has not been parsed, warning already printed
+                #TODO: The analyser should save the message and pass it to here
                 continue
-            [var_defs, mod_defs, func_defs] = inc_scope.get_include_defintions(parsed_files,
-                                                                               [self._filename])
-            all_def_var += var_defs
-            all_def_mod += mod_defs
-            all_def_func += func_defs
+            def_var, def_mod, def_func = inc_scope.get_external_defintions(parsed_files,
+                                                                           breadcrumbs,
+                                                                           inc_only=inc_only)
+            all_def_var += def_var
+            all_def_mod += def_mod
+            all_def_func += def_func
 
-        self.propogate_defs_and_use(all_def_var, all_def_mod, all_def_func)
+        return all_def_var, all_def_mod, all_def_func
+
+    def get_use_defintions(self):
+        """
+        The definitions passed onto a file that when this file is used with a
+        `use` statment.
+        """
+        return self._defined_modules, self._defined_functions
 
     def _check_pointless_termination(self):
         subtrees = utilities.get_all_matching_subtrees(self._tree, 'pointless_termination')
