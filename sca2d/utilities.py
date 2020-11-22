@@ -69,8 +69,6 @@ def get_vars_funcs_lets_in_expr(expr):
     func_trees = get_all_matching_subtrees(expr , 'function_call', exclude_trees=excluded_trees)
     lc_trees = get_all_matching_subtrees(expr , 'list_comp_expr', include_nested=False)
     #TODO: Make an expression class and then pass back LC_trees for processing into scopes
-    if len(lc_trees)>0:
-        print('This expression contains list comprehensions! SCA2D does not parse them properly yet!')
     let_expr_trees = get_all_matching_subtrees(expr , 'let_expr', include_nested=False)
     variables = [Variable(token) for token in var_tokens]
     return variables, func_trees, let_expr_trees

@@ -26,18 +26,9 @@ the tree will be printed into a file called `output.sca2d`.
 * Parsing included and used `.scad` files and checking variable, function, and module usage in different scopes.
 * Checking for a minimal number of code errors
 
-## Known parsing problems
-
-SCA2D doesn't:
-
-* Enforce use before assignment!
-* Understand list comprehensions.
-* Understand `.x` `.y` `.z` indexing.
-
 ## What needs work
 
-* Fix known parsing errors.
-* The searching for which files on library paths requires work. Advice welcome!
+* List comprehensions are parsed and lexed but not analysed yet!
 * Need to decide a useful set of conventions and rules to check for.
 * The messaging system is not customisable yet.
 * Need to build up a decent set of tests examples, to test that the analysis is working correctly.
