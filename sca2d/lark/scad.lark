@@ -3,8 +3,8 @@ _code_block: _terminated_statement+
 
 _terminated_statement: variable_assignment
                      | _use_inc_statement
-                     | _flow_control
-                     | module_call
+                     | _flow_or_mod_call
+                     | modified_flow_or_mod_call
                      | _defintion
                      | pointless_scoped_block
                      | pointless_termination
@@ -20,7 +20,10 @@ function_call: function_header
 function_header: _call_header
 function_scope: _expr
 
-_module_control_or_scope: (_flow_control|module_call|_scoped_block)
+_module_control_or_scope: (_flow_or_mod_call|modified_flow_or_mod_call|_scoped_block)
+
+modified_flow_or_mod_call: modifier _flow_or_mod_call
+_flow_or_mod_call: (_flow_control|module_call)
 module_call: _module
 _module: module_header (module_scope|TERMINATION)
 module_scope: _module_control_or_scope
@@ -60,6 +63,7 @@ _atomic_expr: _meta_element
             | signed_expr
             | not_expr
             | echo_func_expr
+            | assert_func_expr
 
 _atom_arith_expr: _atomic_expr
                 | arithmetic_operation
@@ -88,6 +92,8 @@ not_expr: "!" _atomic_expr
 index: _expr
 echo_func_expr: echo_func _expr
 echo_func: "echo" "(" _arglist ")"
+assert_func_expr: assert_func _expr
+assert_func: "assert" "(" _arglist ")"
 
 signed_expr: sign _atomic_expr
 sign: "+"  -> plus
@@ -164,6 +170,11 @@ relational_operator: "<"   -> less_than
 
 logical_operator: "&&" -> logical_and
                 | "||" -> logical_or
+
+modifier: "*" -> disable
+        | "!" -> show_only
+        | "#" -> highlight
+        | "%" -> transparent
 
 _use_inc_statement: (use_statement|include_statement)
 use_statement: "use" "<" FILENAME ">"

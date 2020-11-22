@@ -135,6 +135,9 @@ class ScopeContents:
                 self._count_if(child)
             elif child.data in ["include_statement", "use_statement"]:
                 self._count_use_include(child)
+            elif child.data == "modified_flow_or_mod_call":
+                #TODO: perhaps warn if certain debug modifiers are on?
+                self._parse_scope(child)
 
     def _count_assignment(self, assign_tree):
         assigned_var, used_vars, func_calls, let_exprs = utilities.parse_assignment(assign_tree)
