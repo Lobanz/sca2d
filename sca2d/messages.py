@@ -106,7 +106,7 @@ MESSAGES = {
     "E2004": "Attribute style indexing can only use `.x`, `.y` or `.z`",
     "E3001": ("Cannot read file `%s` due to syntax error:%s\n[%s]\nIf you belive"
               " this is a bug in SCA2D please report it to us."),
-    "F3002": "Cannot open file `%s`.\n[%s]",
+    "E3002": "Cannot open file `%s`.\n[%s]",
     "E3003": "Cannot include %s as the include definitions form a loop.\n [%s]",
     "W2001": "Variable `%s` overwritten within scope.",
     "W2002": "Overwriting `%s` variable from a lower scope.",

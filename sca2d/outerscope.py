@@ -100,7 +100,7 @@ class OuterScope(ScopeContents):
         """
         breadcrumbs, message = self._check_and_append_breadcrumbs(breadcrumbs)
         if message is not None:
-            return [], [], [], message
+            return [], [], [], [message]
 
         all_def_var = []
         all_def_mod = []
