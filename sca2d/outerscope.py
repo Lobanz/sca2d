@@ -6,9 +6,15 @@ sca2d to analyse the scad code.
 from copy import copy
 from sca2d.scope import ScopeContents
 from sca2d import utilities
-from sca2d.scadclasses import UseIncStatment
-from sca2d.definitions import SCAD_VARS, SCAD_MODS, SCAD_FUNCS
+from sca2d.scadclasses import (UseIncStatment,
+                               DummyTree,
+                               DummyToken,
+                               Variable,
+                               ModuleDef,
+                               FunctionDef)
 from sca2d.messages import Message
+from sca2d.definitions import SCAD_VARS, SCAD_MODS, SCAD_FUNCS
+
 
 class OuterScope(ScopeContents):
     """
@@ -71,14 +77,16 @@ class OuterScope(ScopeContents):
         self._check_defintions(analyser)
 
     def _check_defintions(self, analyser):
-        all_def_var = copy(SCAD_VARS)
-        all_def_mod = copy(SCAD_MODS)
-        all_def_func = copy(SCAD_FUNCS)
+        defs_and_msgs = BUILT_IN_SCOPE.get_external_defintions(analyser)
+        all_def_var = copy(defs_and_msgs[0])
+        all_def_mod = copy(defs_and_msgs[1])
+        all_def_func = copy(defs_and_msgs[2])
+
 
         #To get the definitions from use and included files we run the same import
         #as any other file including this file with an include statment. We just
         # do not count the definitions from this file. Hence count_own being off.
-        defs_and_msgs = self.get_external_defintions(analyser,count_own=False)
+        defs_and_msgs = self.get_external_defintions(analyser, count_own=False)
         all_def_var += defs_and_msgs[0]
         all_def_mod += defs_and_msgs[1]
         all_def_func += defs_and_msgs[2]
@@ -86,6 +94,7 @@ class OuterScope(ScopeContents):
         for message in defs_and_msgs[3]:
             self.messages.append(message)
 
+        self._check_duplicate_external_defs(all_def_var, all_def_mod, all_def_func)
         self.propogate_defs_and_use(all_def_var, all_def_mod, all_def_func)
 
     def get_external_defintions(self,
@@ -177,6 +186,22 @@ class OuterScope(ScopeContents):
             if attr.value not in ['x', 'y', 'z']:
                 self._record_message("E2004", attr)
 
+    def _check_duplicate_external_defs(self, all_def_var, all_def_mod, all_def_func):
+        #TODO: These would be more helpful if they had filename but that involde modiifying
+        # the Variable class
+        warnings = ["W2010", "W2011", "W2012"]
+        def_lists = [all_def_var, all_def_mod, all_def_func]
+        for def_list, warning  in zip(def_lists, warnings):
+            warned = []
+            for i, definition in enumerate(def_list):
+                if definition not in warned and definition in def_list[i+1:]:
+                    index = def_list[i+1:].index(definition)
+                    second_def = def_list[i+1:][index]
+                    if definition.tree is not second_def.tree:
+                        warned.append(definition)
+                        self._record_message(warning, DummyTree(), [definition.name])
+
+
 def _loop_over_external_files(file_list, analyser, breadcrumbs, inc_only):
     all_defs_and_msgs = [[], [], [], []]
     for file_ref in file_list:
@@ -203,3 +228,47 @@ def _loop_over_external_files(file_list, analyser, breadcrumbs, inc_only):
         #Concatenate the variable, module and function definition lists
         all_defs_and_msgs = [i+j for i, j in zip(all_defs_and_msgs, defs_and_msgs)]
     return all_defs_and_msgs
+
+
+class BuiltInScope(OuterScope):
+    """
+    A dummy scope for built in defintions
+    """
+
+    def __init__(self):
+        super().__init__(DummyTree(), 'BUILT_IN')
+        self._set_built_in_vars()
+        self._set_built_in_mods()
+        self._set_built_in_funcs()
+
+    def _parse_scope(self, overload_tree=None):
+        pass
+
+    def _set_built_in_vars(self):
+        for scad_var in SCAD_VARS:
+            token = DummyToken('VARIABLE', scad_var)
+            self._assigned_vars.append(Variable(token))
+
+    def _set_built_in_mods(self):
+        for scad_mod in SCAD_MODS:
+            tree = DummyTree()
+            #TODO sent nargs and kwargs correctly
+            module = ModuleDef(name=scad_mod,
+                            n_args=0,
+                            n_kwargs=0,
+                            tree=tree,
+                            scope=self)
+            self._defined_modules.append(module)
+
+    def _set_built_in_funcs(self):
+        for scad_func in SCAD_FUNCS:
+            tree = DummyTree()
+            #TODO sent nargs and kwargs correctly
+            function = FunctionDef(name=scad_func,
+                                   n_args=0,
+                                   n_kwargs=0,
+                                   tree=tree,
+                                   scope=self)
+            self._defined_functions.append(function)
+
+BUILT_IN_SCOPE = BuiltInScope()

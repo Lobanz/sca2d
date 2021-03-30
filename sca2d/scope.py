@@ -48,6 +48,15 @@ class ScopeContents:
         return printstr
 
     @property
+    def filename(self):
+        '''
+        Returns the name of the file this outer scope represents.
+        '''
+        if self._parent is None:
+            return 'Unknown'
+        return self._parent.filename
+
+    @property
     def tree(self):
         '''
         This is the original unmodified lark.tree.Tree for this scope.

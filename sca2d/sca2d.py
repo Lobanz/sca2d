@@ -6,8 +6,8 @@ import os
 from lark import Lark
 from lark.exceptions import LarkError
 from sca2d.outerscope import OuterScope
-from sca2d.scadclasses import UseIncStatment
-from sca2d.utilities import locate_file, DummyTree
+from sca2d.scadclasses import UseIncStatment, DummyTree
+from sca2d.utilities import locate_file
 from sca2d.messages import Message, print_messages
 
 class ScadParser():
