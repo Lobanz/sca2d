@@ -135,11 +135,13 @@ class ScopeContents:
                 self._parse_module_call(child)
             elif child.data == "pointless_scope":
                 self._parse_scope(child)
-            elif child.data in ["for", "intersection_for", "let"]:
-                self._parse_let_and_for(child)
-            elif child.data in ["assign"]:
-                self._record_message('D0001', child)
-                self._parse_let_and_for(child)
+            elif child.data in ["for", "intersection_for", "assign"]:
+                if child.data == "assign":
+                    self._record_message('D0001', child)
+                self._parse_assign_and_for(child)
+            elif child.data == "let":
+                #Note that let as a module and let as an expression are different!
+                self._parse_let_module(child)
             elif child.data == "if":
                 self._parse_if(child)
             elif child.data in ["include_statement", "use_statement"]:
@@ -154,6 +156,10 @@ class ScopeContents:
         self._used_vars += used_vars
         self._parse_function_calls(func_calls)
         self._parse_let_exprs(let_exprs)
+
+    def _parse_let_module(self, control_tree):
+        scope = LetModuleScope(control_tree, self)
+        self._internal_scopes.append(scope)
 
     def _parse_let_exprs(self, let_exprs):
         for let_expr in let_exprs:
@@ -207,7 +213,7 @@ class ScopeContents:
             function_call = FunctionCall(name, len(args), n_kwargs, func_call_tree)
             self._used_functions.append(function_call)
 
-    def _parse_let_and_for(self, control_tree):
+    def _parse_assign_and_for(self, control_tree):
         control_assign_list = control_tree.children[0].children
         assigned_vars = []
         for assignment in  control_assign_list:
@@ -216,7 +222,6 @@ class ScopeContents:
             self._used_vars += used_vars
             self._parse_function_calls(func_calls)
             self._parse_let_exprs(let_exprs)
-
 
         control_scope = control_tree.children[1]
         self._add_control_scope(control_scope, assigned_vars)
@@ -352,8 +357,8 @@ class ScopeContents:
         '''
         Check if variable overwritten in this scope
         '''
-        for n, definition in enumerate(self._assigned_vars):
-            if definition in self._assigned_vars[:n]:
+        for i, definition in enumerate(self._assigned_vars):
+            if definition in self._assigned_vars[:i]:
                 self._record_message("W2001", definition.tree, [definition.name])
             elif definition in var_defs:
                 self._record_message("W2002", definition.tree, [definition.name])
@@ -362,8 +367,8 @@ class ScopeContents:
         '''
         Check if module defintion overwritten in this scope
         '''
-        for n, definition in enumerate(self._defined_modules):
-            if definition in self._defined_modules[:n]:
+        for i, definition in enumerate(self._defined_modules):
+            if definition in self._defined_modules[:i]:
                 self._record_message("W2003", definition.tree, [definition.name])
             elif definition in mod_defs:
                 self._record_message("W2004", definition.tree, [definition.name])
@@ -372,8 +377,8 @@ class ScopeContents:
         '''
         Check if function definition overwritten in this scope
         '''
-        for n, definition in enumerate(self._defined_functions):
-            if definition in self._defined_functions[:n]:
+        for i, definition in enumerate(self._defined_functions):
+            if definition in self._defined_functions[:i]:
                 self._record_message("W2005", definition.tree, [definition.name])
             elif definition in func_defs:
                 self._record_message("W2006", definition.tree, [definition.name])
@@ -477,6 +482,29 @@ class ControlScope(ScopeContents):
     '''
     def __init__(self, tree, parent, preassigned_vars):
         super().__init__(tree, parent, top_level=False, preassigned_vars=preassigned_vars)
+
+
+class LetModuleScope(ControlScope):
+    '''
+    This is a child class of ScopeContents. However, let allows assignments to be
+    used in later asignments as such it has to parse each assignment sequentially
+    within the scope.
+    '''
+
+    def __init__(self, tree, parent):
+        # Note that because let expressions read each assigment in order they
+        # the varibale are not preassinged they are treated as part of the scope
+        super().__init__(tree, parent, preassigned_vars=None)
+
+    def _parse_scope(self, overload_tree=None):
+        control_assign_list = self._tree.children[0].children
+        internal_let_scope = self._tree.children[1]
+        # First parse the assignments list
+        for assignment in  control_assign_list:
+            self._parse_assignment(assignment)
+        # Then parse the scope of the let statement
+        super()._parse_scope(internal_let_scope)
+
 
 class LetExprScope(ScopeContents):
     '''

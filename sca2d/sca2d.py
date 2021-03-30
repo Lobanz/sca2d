@@ -83,13 +83,13 @@ class Analyser:
         #set defaults before running
 
         scope = self.get_scope_from_file(filename)
-        [success, all_messages] = scope.analyse_tree(self)
+        [success, all_messages] = self.analyse_scope(scope)
         print_messages(all_messages, scope.filename, colour=colour)
         if success and output_tree:
             with open('output.sca2d', 'w') as file_obj:
                 file_obj.write(scope.tree.pretty())
         return success
-        
+
     def analyse_code(self, scad_code):
         """
         Run sca2d on the scad code.
@@ -101,7 +101,7 @@ class Analyser:
         tree = self._parse_code(scad_code)
         scope = NonFileOuterScope(tree)
         return self.analyse_scope(scope)
-        
+
 
     def analyse_scope(self, scope):
         """
