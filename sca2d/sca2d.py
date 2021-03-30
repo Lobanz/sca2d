@@ -84,7 +84,7 @@ class Analyser:
 
         scope = self.get_scope_from_file(filename)
         [success, all_messages] = self.analyse_scope(scope)
-        print_messages(all_messages, scope.filename, colour=colour)
+        print_messages(all_messages, filename, colour=colour)
         if success and output_tree:
             with open('output.sca2d', 'w') as file_obj:
                 file_obj.write(scope.tree.pretty())
