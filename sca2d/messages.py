@@ -42,6 +42,12 @@ class Message:
                 args = ['X']*expected_args
         self.args = tuple(args)
 
+    def __str__(self):
+        return self.pretty()
+
+    def __repr__(self):
+        return "<sca2d.messages.Message " + self.pretty() + ">"
+
     @property
     def line(self):
         '''
@@ -79,7 +85,7 @@ class Message:
             return message_txt%self.args
         return message_txt
 
-    def pretty(self, filename, colour=False):
+    def pretty(self, filename="INPUT_CODE", colour=False):
         '''
         Pretty printing the error message. Requires the filename.
         '''

@@ -3,6 +3,7 @@ This module defines the OuterScope class. This is the main class needed by
 sca2d to analyse the scad code.
 '''
 
+import os
 from copy import copy
 from sca2d.scope import ScopeContents
 from sca2d import utilities
@@ -205,7 +206,7 @@ class OuterScope(ScopeContents):
 def _loop_over_external_files(file_list, analyser, breadcrumbs, inc_only):
     all_defs_and_msgs = [[], [], [], []]
     for file_ref in file_list:
-        file_scope = analyser.get_scope(file_ref)
+        file_scope = analyser.get_scope_from_file(file_ref)
         if isinstance(file_scope, Message):
             err_breadcrumbs = copy(breadcrumbs)
             err_breadcrumbs.append(file_ref.filename)
@@ -229,6 +230,17 @@ def _loop_over_external_files(file_list, analyser, breadcrumbs, inc_only):
         all_defs_and_msgs = [i+j for i, j in zip(all_defs_and_msgs, defs_and_msgs)]
     return all_defs_and_msgs
 
+
+class NonFileOuterScope(OuterScope):
+    """
+    This is a child class of OuterScope. It is used so that a code block rather
+    than a file can be analysed. Include and Use statments will look in the working
+    directory.
+    """
+
+    def __init__(self, tree):
+        filename = os.path.join(os.getcwd(), 'INPUT_CODE')
+        super().__init__(tree, filename)
 
 class BuiltInScope(OuterScope):
     """

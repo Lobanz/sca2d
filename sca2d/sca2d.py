@@ -5,7 +5,7 @@ SCA2D is an experimental static code analyser for OpenSCAD.
 import os
 from lark import Lark
 from lark.exceptions import LarkError
-from sca2d.outerscope import OuterScope
+from sca2d.outerscope import OuterScope, NonFileOuterScope
 from sca2d.scadclasses import UseIncStatment, DummyTree
 from sca2d.utilities import locate_file
 from sca2d.messages import Message, print_messages
@@ -45,47 +45,78 @@ class Analyser:
 
     def _parse_file(self, filename):
         '''
-        Parses the input file returns an OuterScope object. This object is also stored by the
-        Analyzer for future use.
+        Parses the input file returns an OuterScope object. This object is also
+        stored by the Analyzer for future use.
         '''
         if self._verbose:
             print(f'parsing {filename}')
         try:
             with open(filename, 'r') as file_obj:
                 scad_code = file_obj.read()
-        except (OSError, IOError) as error:
+        except (OSError, IOError):
             return Message("F0002", DummyTree())
+        tree = self._parse_code(scad_code)
+        if isinstance(tree, Message):
+            #_parse_scope may return a Fatal message instead of a tree
+            #return it to be handled later
+            return tree
+        self._parsed_files[filename] = OuterScope(tree, filename)
+        return self._parsed_files[filename]
+
+    def _parse_code(self, scad_code):
+        '''
+        Parses the scad code and returns the parse tree
+        '''
         try:
             tree = self._parser.parse(scad_code)
         except LarkError as error:
             err_str = "\n"+str(error)
             err_str = err_str.replace('\n', '\n   - ')
             return Message("F0001", DummyTree(), [err_str])
-        self._parsed_files[filename] = OuterScope(tree, filename)
-        return self._parsed_files[filename]
+        return tree
 
     def analyse_file(self, filename, output_tree=False, colour=False):
         """
-        Runs sca2d on the imput filed
+        Run sca2d on the input file analysing all code and printing errors.
+        Returns false only on a fatal error, else returns true.
         """
         #set defaults before running
 
-        scope = self.get_scope(filename)
-        if isinstance(scope, Message):
-            #Get_scope may return a Fatal message instead of a scope
-            #Print and exit.
-            print_messages([scope], filename, colour=colour)
-            return False
-        if output_tree:
+        scope = self.get_scope_from_file(filename)
+        [success, all_messages] = scope.analyse_tree(self)
+        print_messages(all_messages, scope.filename, colour=colour)
+        if success and output_tree:
             with open('output.sca2d', 'w') as file_obj:
                 file_obj.write(scope.tree.pretty())
+        return success
+        
+    def analyse_code(self, scad_code):
+        """
+        Run sca2d on the scad code.
+        Returns 2 variable, the first a boolean on whether it was a
+        success and the second is a list of all messages
+        """
+        #set defaults before running
 
+        tree = self._parse_code(scad_code)
+        scope = NonFileOuterScope(tree)
+        return self.analyse_scope(scope)
+        
+
+    def analyse_scope(self, scope):
+        """
+        Run sca2d on the input scope analysing all code and printing errors.
+        Returns 2 variable, the first a boolean on whether it was a
+        success and the second is a list of all messages
+        """
+        if isinstance(scope, Message):
+            # Functions that get the scope may also return a fatal error
+            # message. return False and the message in a list
+            return False, [scope]
         scope.analyse_tree(self)
-        all_messages = scope.collate_messages()
-        print_messages(all_messages, filename, colour=colour)
-        return True
+        return True, scope.collate_messages()
 
-    def get_scope(self, file_reference):
+    def get_scope_from_file(self, file_reference):
         '''
         Returns the OuterScope for a given file. Will parse it only if it has not already been
         parsed.
