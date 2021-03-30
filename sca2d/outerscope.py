@@ -200,8 +200,6 @@ class OuterScope(ScopeContents):
                 self._record_message("E2004", attr)
 
     def _check_duplicate_external_defs(self, all_def_var, all_def_mod, all_def_func):
-        #TODO: These would be more helpful if they had filename but that involde modiifying
-        # the Variable class
         warnings = ["W2010", "W2011", "W2012"]
         def_lists = [all_def_var, all_def_mod, all_def_func]
         for def_list, warning  in zip(def_lists, warnings):
@@ -276,18 +274,16 @@ class BuiltInScope(OuterScope):
     def _set_built_in_mods(self):
         for scad_mod in SCAD_MODS:
             tree = DummyTree()
-            #TODO sent nargs and kwargs correctly
             module = ModuleDef(name=scad_mod,
-                            n_args=0,
-                            n_kwargs=0,
-                            tree=tree,
-                            scope=self)
+                               n_args=0,
+                               n_kwargs=0,
+                               tree=tree,
+                               scope=self)
             self._defined_modules.append(module)
 
     def _set_built_in_funcs(self):
         for scad_func in SCAD_FUNCS:
             tree = DummyTree()
-            #TODO sent nargs and kwargs correctly
             function = FunctionDef(name=scad_func,
                                    n_args=0,
                                    n_kwargs=0,

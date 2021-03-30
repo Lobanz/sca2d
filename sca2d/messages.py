@@ -128,6 +128,7 @@ MESSAGES = {
     "W2012": "Function %s is defined by multiple imports",
     "I0001": "Semicolon not required",
     "I0002": "Empty scope",
+    "I1003": "Debug modifier in use.",
     "I1001": "Overly complicated argument contains %s tokens.",
     "D0001": "Assign is depreciated. Use a regular assignment."
 }

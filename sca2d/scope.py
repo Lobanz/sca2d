@@ -147,7 +147,7 @@ class ScopeContents:
             elif child.data in ["include_statement", "use_statement"]:
                 self._parse_use_include(child)
             elif child.data == "modified_flow_or_mod_call":
-                #TODO: perhaps warn if certain debug modifiers are on?
+                self._record_message("I1003", child)
                 self._parse_scope(child)
 
     def _parse_assignment(self, assign_tree):
@@ -352,7 +352,6 @@ class ScopeContents:
 
         return all_var_use, all_mod_use, all_func_use
 
-    #TODO: Combine overwrite functions once warning definitions are defined externally
     def _check_overwrite_var(self, var_defs):
         '''
         Check if variable overwritten in this scope
@@ -383,7 +382,6 @@ class ScopeContents:
             elif definition in func_defs:
                 self._record_message("W2006", definition.tree, [definition.name])
 
-    #TODO: Combine check use functions once warning definitions are defined externally
     def _check_var_use(self, all_var_defs, all_var_use):
         '''
         Check if variables defined in this scope is used. Also check all variables used

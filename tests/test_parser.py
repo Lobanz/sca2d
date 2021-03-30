@@ -14,9 +14,7 @@ class ParserTestCase(unittest.TestCase):
     def test_assignmnet(self):
         '''Tests simple assignment, currently only fails if there is a
         parse error'''
-        tree = self.parser.parse('a = 1 + 1 / 2;')
-        #TODO: Do checks rather than just print this.
-        print(tree.pretty())
+        self.parser.parse('a = 1 + 1 / 2;')
 
     def test_module_chain(self):
         '''Parse modules chained together in different ways.'''
