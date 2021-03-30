@@ -24,12 +24,18 @@ class OuterScope(ScopeContents):
     scope. Compared to all other ScopeContents classes it has some extra variables
     for storing used and included files as well as the filename of the file being
     analysed.
+
+    To finish the SCAD2D analysis run OuterScope.analyse_tree this will create
+    or find OuterScope objects fo all included files and then run the final tests
+    on all internal scopes.
     """
 
     def __init__(self, tree, filename):
         self._filename = filename
         self._used_files = []
         self._included_files = []
+        # This will begin parsing the tree for this file and all sub trees
+        # See ScopeContents._parse_scope
         super().__init__(tree, None, top_level=True)
 
     @property
@@ -61,7 +67,7 @@ class OuterScope(ScopeContents):
         var_lists += super()._printed_var_lists(indent, this_indent)
         return var_lists
 
-    def _count_use_include(self, statement_tree):
+    def _parse_use_include(self, statement_tree):
         if statement_tree.data == 'use_statement':
             self._used_files.append(UseIncStatment(statement_tree, self._filename))
         else:
@@ -70,7 +76,13 @@ class OuterScope(ScopeContents):
     def analyse_tree(self, analyser):
         """
         Perform analysis of the full tree and sub-scopes. The analyser is taken
-        as an input to analyse inlcuded or used files
+        as an input to analyse inlcuded or used files. The entire tree as already been
+        processed into scope objects on creation of this object. This function runs
+        further analysis such as checking for valid syntax that does not meet the linters
+        rules.
+
+        The analyser object is needed to find new files which are included/used. This is
+        so that SCA2D can check if what variables/modules are defined.
         """
         self._check_pointless_termination()
         self._check_pointless_scope()

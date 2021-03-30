@@ -1,7 +1,7 @@
 '''
 This module defines the ScopeContents class and a number of its sub classes. These
-are used to count the definitions and uses of variables, modules, and functions in
-different scopes.
+are used to parse the syntax tree into scopes. These scopes then store the modules
+variables and functions that are defined and used within this scope.
 
 These are all automatically generated recursivley by the OuterScope class which can
 be found in outerscope.py.
@@ -126,41 +126,41 @@ class ScopeContents:
             tree = overload_tree
         for child in tree.children:
             if child.data == "variable_assignment":
-                self._count_assignment(child)
+                self._parse_assignment(child)
             elif child.data == "module_def":
-                self._count_module_definition(child)
+                self._parse_module_definition(child)
             elif child.data == "function_def":
-                self._count_function_definition(child)
+                self._parse_function_definition(child)
             elif child.data == "module_call":
-                self._count_module_call(child)
+                self._parse_module_call(child)
             elif child.data == "pointless_scope":
                 self._parse_scope(child)
             elif child.data in ["for", "intersection_for", "let"]:
-                self._count_let_and_for(child)
+                self._parse_let_and_for(child)
             elif child.data in ["assign"]:
                 self._record_message('D0001', child)
-                self._count_let_and_for(child)
+                self._parse_let_and_for(child)
             elif child.data == "if":
-                self._count_if(child)
+                self._parse_if(child)
             elif child.data in ["include_statement", "use_statement"]:
-                self._count_use_include(child)
+                self._parse_use_include(child)
             elif child.data == "modified_flow_or_mod_call":
                 #TODO: perhaps warn if certain debug modifiers are on?
                 self._parse_scope(child)
 
-    def _count_assignment(self, assign_tree):
+    def _parse_assignment(self, assign_tree):
         assigned_var, used_vars, func_calls, let_exprs = utilities.parse_assignment(assign_tree)
         self._assigned_vars.append(assigned_var)
         self._used_vars += used_vars
-        self._count_function_calls(func_calls)
-        self._count_let_exprs(let_exprs)
+        self._parse_function_calls(func_calls)
+        self._parse_let_exprs(let_exprs)
 
-    def _count_let_exprs(self, let_exprs):
+    def _parse_let_exprs(self, let_exprs):
         for let_expr in let_exprs:
             scope = LetExprScope(let_expr, self)
             self._internal_scopes.append(scope)
 
-    def _count_module_definition(self, mod_def_tree):
+    def _parse_module_definition(self, mod_def_tree):
         name, args = self._parse_header(mod_def_tree.children[0])
         n_kwargs, module_vars = self._parse_def_args(args)
         module_scope = mod_def_tree.children[1]
@@ -174,7 +174,7 @@ class ScopeContents:
         module_def = ModuleDef(name, len(args), n_kwargs, mod_def_tree, scope)
         self._defined_modules.append(module_def)
 
-    def _count_function_definition(self, func_def_tree):
+    def _parse_function_definition(self, func_def_tree):
         name, args = self._parse_header(func_def_tree.children[0])
         n_kwargs, module_vars = self._parse_def_args(args)
         function_scope = func_def_tree.children[1]
@@ -188,7 +188,7 @@ class ScopeContents:
         function_def = FunctionDef(name, len(args), n_kwargs, func_def_tree, scope)
         self._defined_functions.append(function_def)
 
-    def _count_module_call(self, mod_call_tree):
+    def _parse_module_call(self, mod_call_tree):
         name, args = self._parse_header(mod_call_tree.children[0])
         n_kwargs, _ = self._parse_call_args(args)
         module_scope = mod_call_tree.children[1]
@@ -200,33 +200,33 @@ class ScopeContents:
         module_call = ModuleCall(name, len(args), n_kwargs, mod_call_tree, scope)
         self._used_modules.append(module_call)
 
-    def _count_function_calls(self, func_call_trees):
+    def _parse_function_calls(self, func_call_trees):
         for func_call_tree in func_call_trees:
             name, args = self._parse_header(func_call_tree.children[0])
             n_kwargs, _ = self._parse_call_args(args)
             function_call = FunctionCall(name, len(args), n_kwargs, func_call_tree)
             self._used_functions.append(function_call)
 
-    def _count_let_and_for(self, control_tree):
+    def _parse_let_and_for(self, control_tree):
         control_assign_list = control_tree.children[0].children
         assigned_vars = []
         for assignment in  control_assign_list:
             assigned_var, used_vars, func_calls, let_exprs  = utilities.parse_assignment(assignment)
             assigned_vars.append(assigned_var)
             self._used_vars += used_vars
-            self._count_function_calls(func_calls)
-            self._count_let_exprs(let_exprs)
+            self._parse_function_calls(func_calls)
+            self._parse_let_exprs(let_exprs)
 
 
         control_scope = control_tree.children[1]
         self._add_control_scope(control_scope, assigned_vars)
 
-    def _count_if(self, control_tree):
+    def _parse_if(self, control_tree):
         control_condition = control_tree.children[0]
         var_list, func_calls, let_exprs = utilities.get_vars_funcs_lets_in_expr(control_condition)
         self._used_vars += var_list
-        self._count_function_calls(func_calls)
-        self._count_let_exprs(let_exprs)
+        self._parse_function_calls(func_calls)
+        self._parse_let_exprs(let_exprs)
 
 
         control_scope = control_tree.children[1]
@@ -236,7 +236,7 @@ class ScopeContents:
             control_scope = control_tree.children[3]
             self._add_control_scope(control_scope)
 
-    def _count_use_include(self, statement_tree):
+    def _parse_use_include(self, statement_tree):
         self._record_message("E1001", statement_tree)
 
     def _add_control_scope(self, control_scope, preassigned_vars=None):
@@ -275,8 +275,8 @@ class ScopeContents:
                 assigned_var, used_vars, func_calls, let_exprs  = utilities.parse_assignment(arg)
                 assigned_vars.append(assigned_var)
                 self._used_vars += used_vars
-                self._count_function_calls(func_calls)
-                self._count_let_exprs(let_exprs)
+                self._parse_function_calls(func_calls)
+                self._parse_let_exprs(let_exprs)
 
                 n_kwargs += 1
             elif arg.data == 'variable':
@@ -300,14 +300,14 @@ class ScopeContents:
                 assigned_var, used_vars, func_calls, let_exprs  = utilities.parse_assignment(arg)
                 assigned_vars.append(assigned_var)
                 self._used_vars += used_vars
-                self._count_function_calls(func_calls)
-                self._count_let_exprs(let_exprs)
+                self._parse_function_calls(func_calls)
+                self._parse_let_exprs(let_exprs)
                 n_kwargs += 1
             else:
                 var_list, func_calls, let_exprs = utilities.get_vars_funcs_lets_in_expr(arg)
                 self._used_vars += var_list
-                self._count_function_calls(func_calls)
-                self._count_let_exprs(let_exprs)
+                self._parse_function_calls(func_calls)
+                self._parse_let_exprs(let_exprs)
                 if n_kwargs>0:
                     self._record_message("E0002", arg)
 
@@ -451,8 +451,8 @@ class FunctionDefScope(ScopeContents):
         '''
         var_list, func_calls, let_exprs = utilities.get_vars_funcs_lets_in_expr(self._tree)
         self._used_vars += var_list
-        self._count_function_calls(func_calls)
-        self._count_let_exprs(let_exprs)
+        self._parse_function_calls(func_calls)
+        self._parse_let_exprs(let_exprs)
 
 
 class ModuleCallScope(ScopeContents):
@@ -498,8 +498,8 @@ class LetExprScope(ScopeContents):
         assigment_list = self._tree.children[0].children
         final_expr = self._tree.children[1]
         for assignment in assigment_list:
-            self._count_assignment(assignment)
+            self._parse_assignment(assignment)
         var_list, func_calls, let_exprs = utilities.get_vars_funcs_lets_in_expr(final_expr)
         self._used_vars += var_list
-        self._count_function_calls(func_calls)
-        self._count_let_exprs(let_exprs)
+        self._parse_function_calls(func_calls)
+        self._parse_let_exprs(let_exprs)
