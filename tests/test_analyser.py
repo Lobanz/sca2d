@@ -35,9 +35,23 @@ class AnalyserTestCase(unittest.TestCase):
         self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0].code, "W2007")
 
-    def test_list_comp_variable_usage(self):
-        '''Check variable useage is recognised inside a list comprehension'''
-        code = '''a=3; dims = [for (d = [1,2,3]) d*a]; for (dim = dims) cube([10/dim,dim,dim]);'''
+    def test_sequential_assignment_for(self):
+        '''Check that you can use one for definition in the next one'''
+        code = "for (d = [1,2],c = [d,1])echo(c);"
         success, messages = self.analyser.analyse_code(code)
         self.assertEqual(success, 1)
         self.assertEqual(len(messages), 0)
+
+    def test_list_comp_variable_usage(self):
+        '''Check variable useage is recognised inside a list comprehension'''
+        snippets = ['a=3; dims = [for (d = [1,2,3]) d*a]; for (dim = dims) cube([10/dim,dim,dim]);',
+                    'echo([for (d = [1,2,3]) d*d]);',
+                    'echo([each [1,2,5]]);',
+                    'echo([if (1==2) 4]);',
+                    'echo([if (1==2) 3 else 5]);',
+                    'echo([for (a = 0, b = a+1;b < 1000;x = a + b, a = b, b = x) a]);']
+
+        for snippet in snippets:
+            success, messages = self.analyser.analyse_code(snippet)
+            self.assertEqual(success, 1)
+            self.assertEqual(len(messages), 0)

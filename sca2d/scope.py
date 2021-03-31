@@ -135,10 +135,11 @@ class ScopeContents:
                 self._parse_module_call(child)
             elif child.data == "pointless_scope":
                 self._parse_scope(child)
-            elif child.data in ["for", "intersection_for", "assign"]:
-                if child.data == "assign":
-                    self._record_message('D0001', child)
-                self._parse_assign_and_for(child)
+            elif child.data in ["for", "intersection_for"]:
+                self._parse_for(child)
+            elif child.data == "assign":
+                self._record_message('D0001', child)
+                self._parse_assign(child)
             elif child.data == "let":
                 #Note that let as a module and let as an expression are different!
                 self._parse_let_module(child)
@@ -151,19 +152,29 @@ class ScopeContents:
                 self._parse_scope(child)
 
     def _parse_assignment(self, assign_tree):
-        assigned_var, used_vars, func_calls, let_exprs = utilities.parse_assignment(assign_tree)
+        assigned_var, used_vars, func_calls, let_exprs, list_comps = utilities.parse_assignment(assign_tree)
         self._assigned_vars.append(assigned_var)
         self._used_vars += used_vars
         self._parse_function_calls(func_calls)
         self._parse_let_exprs(let_exprs)
+        self._parse_list_comps(list_comps)
+
+    def _parse_for(self, control_tree):
+        scope = SequentialControlScope(control_tree, self)
+        self._internal_scopes.append(scope)
 
     def _parse_let_module(self, control_tree):
-        scope = LetModuleScope(control_tree, self)
+        scope = SequentialControlScope(control_tree, self)
         self._internal_scopes.append(scope)
 
     def _parse_let_exprs(self, let_exprs):
         for let_expr in let_exprs:
             scope = LetExprScope(let_expr, self)
+            self._internal_scopes.append(scope)
+    
+    def _parse_list_comps(self, list_comps):
+        for list_comp in list_comps:
+            scope = ListCompScope(list_comp, self)
             self._internal_scopes.append(scope)
 
     def _parse_module_definition(self, mod_def_tree):
@@ -213,26 +224,27 @@ class ScopeContents:
             function_call = FunctionCall(name, len(args), n_kwargs, func_call_tree)
             self._used_functions.append(function_call)
 
-    def _parse_assign_and_for(self, control_tree):
+    def _parse_assign(self, control_tree):
         control_assign_list = control_tree.children[0].children
         assigned_vars = []
         for assignment in  control_assign_list:
-            assigned_var, used_vars, func_calls, let_exprs  = utilities.parse_assignment(assignment)
+            assigned_var, used_vars, func_calls, let_exprs, list_comps  = utilities.parse_assignment(assignment)
             assigned_vars.append(assigned_var)
             self._used_vars += used_vars
             self._parse_function_calls(func_calls)
             self._parse_let_exprs(let_exprs)
+            self._parse_list_comps(list_comps)
 
         control_scope = control_tree.children[1]
         self._add_control_scope(control_scope, assigned_vars)
 
     def _parse_if(self, control_tree):
         control_condition = control_tree.children[0]
-        var_list, func_calls, let_exprs = utilities.get_vars_funcs_lets_in_expr(control_condition)
+        var_list, func_calls, let_exprs, list_comps = utilities.get_constituents_of_expr(control_condition)
         self._used_vars += var_list
         self._parse_function_calls(func_calls)
         self._parse_let_exprs(let_exprs)
-
+        self._parse_list_comps(list_comps)
 
         control_scope = control_tree.children[1]
         self._add_control_scope(control_scope)
@@ -277,11 +289,12 @@ class ScopeContents:
         n_kwargs = 0
         for arg in args:
             if arg.data == 'kwarg':
-                assigned_var, used_vars, func_calls, let_exprs  = utilities.parse_assignment(arg)
+                assigned_var, used_vars, func_calls, let_exprs, list_comps  = utilities.parse_assignment(arg)
                 assigned_vars.append(assigned_var)
                 self._used_vars += used_vars
                 self._parse_function_calls(func_calls)
                 self._parse_let_exprs(let_exprs)
+                self._parse_list_comps(list_comps)
 
                 n_kwargs += 1
             elif arg.data == 'variable':
@@ -302,17 +315,19 @@ class ScopeContents:
         n_kwargs = 0
         for arg in args:
             if arg.data == 'kwarg':
-                assigned_var, used_vars, func_calls, let_exprs  = utilities.parse_assignment(arg)
+                assigned_var, used_vars, func_calls, let_exprs, list_comps  = utilities.parse_assignment(arg)
                 assigned_vars.append(assigned_var)
                 self._used_vars += used_vars
                 self._parse_function_calls(func_calls)
                 self._parse_let_exprs(let_exprs)
+                self._parse_list_comps(list_comps)
                 n_kwargs += 1
             else:
-                var_list, func_calls, let_exprs = utilities.get_vars_funcs_lets_in_expr(arg)
+                var_list, func_calls, let_exprs, list_comps = utilities.get_constituents_of_expr(arg)
                 self._used_vars += var_list
                 self._parse_function_calls(func_calls)
                 self._parse_let_exprs(let_exprs)
+                self._parse_list_comps(list_comps)
                 if n_kwargs>0:
                     self._record_message("E0002", arg)
 
@@ -352,7 +367,7 @@ class ScopeContents:
 
         return all_var_use, all_mod_use, all_func_use
 
-    def _check_overwrite_var(self, var_defs):
+    def _check_overwrite_var(self, var_defs, allow_overwrite_from_lower=False):
         '''
         Check if variable overwritten in this scope
         '''
@@ -360,7 +375,8 @@ class ScopeContents:
             if definition in self._assigned_vars[:i]:
                 self._record_message("W2001", definition.tree, [definition.name])
             elif definition in var_defs:
-                self._record_message("W2002", definition.tree, [definition.name])
+                if not allow_overwrite_from_lower:
+                    self._record_message("W2002", definition.tree, [definition.name])
 
     def _check_overwrite_mod(self, mod_defs):
         '''
@@ -452,10 +468,11 @@ class FunctionDefScope(ScopeContents):
         '''
         Overloading parse scope as the expected scope is a simply an expression
         '''
-        var_list, func_calls, let_exprs = utilities.get_vars_funcs_lets_in_expr(self._tree)
+        var_list, func_calls, let_exprs, list_comps = utilities.get_constituents_of_expr(self._tree)
         self._used_vars += var_list
         self._parse_function_calls(func_calls)
         self._parse_let_exprs(let_exprs)
+        self._parse_list_comps(list_comps)
 
 
 class ModuleCallScope(ScopeContents):
@@ -482,11 +499,11 @@ class ControlScope(ScopeContents):
         super().__init__(tree, parent, top_level=False, preassigned_vars=preassigned_vars)
 
 
-class LetModuleScope(ControlScope):
+class SequentialControlScope(ControlScope):
     '''
-    This is a child class of ScopeContents. However, let allows assignments to be
-    used in later asignments as such it has to parse each assignment sequentially
-    within the scope.
+    This is a child class of ScopeContents. It is used for `for` and `let` as ut allows
+    assignments to be used in later asignments as such it has to parse each assignment
+    sequentially within the scope.
     '''
 
     def __init__(self, tree, parent):
@@ -503,8 +520,150 @@ class LetModuleScope(ControlScope):
         # Then parse the scope of the let statement
         super()._parse_scope(internal_let_scope)
 
+class ExprScope(ScopeContents):
+    '''
+    This is a child class of ScopeContents. It is used for complex scoped expressions
+    like let expressions or the expressions in list comprensions
+    It holds the defined variables and the used functions and variables for the expression.
+    '''
 
-class LetExprScope(ScopeContents):
+    def __init__(self, tree, parent):
+        # Note that because let expressions read each assigment in order they
+        # the varibale are not preassinged they are treated as part of the scope
+        super().__init__(tree, parent, top_level=False, preassigned_vars=None)
+
+    def _parse_scope(self, overload_tree=None):
+        raise NotImplementedError("ExprScope should be subclassed and must implement _parse_scope")
+
+    def _parse_expr_assignment_list(self, assigment_list):
+        for assignment in assigment_list:
+            self._parse_assignment(assignment)
+
+    def _parse_expression(self, expr):
+        """Parse an expression this may be the expression at the end of the scope or conditional
+        such as in an if statement"""
+        var_list, func_calls, let_exprs, list_comps = utilities.get_constituents_of_expr(expr)
+        self._used_vars += var_list
+        self._parse_function_calls(func_calls)
+        self._parse_let_exprs(let_exprs)
+        self._parse_list_comps(list_comps)
+
+class LetExprScope(ExprScope):
+    '''
+    This is a child class of ExprSope. It is used for let expression (i.e. let used in and expression
+    rather than let used in a module).
+    '''
+
+    def _parse_scope(self, overload_tree=None):
+        '''
+        Parses the let expression. This will have the full let_expr tree. The two
+        children should be the list of assignments and then the actual final expression.
+        '''
+
+        assigment_list = self._tree.children[0].children
+        self._parse_expr_assignment_list(assigment_list)
+        final_expr = self._tree.children[1]
+        self._parse_expression(final_expr)
+
+class ForExprScope(ExprScope):
+    '''
+    This is a child class of ExprSope. It is used for `for` expressions inside list comprehsions.
+    For the c-style for loop see CStyleForExprScope
+    '''
+
+    def _parse_scope(self, overload_tree=None):
+        '''
+        Parses the for expression. The two children should be the list of assignments
+        and then the actual final expression.
+        '''
+
+        assigment_list = self._tree.children[0].children
+        self._parse_expr_assignment_list(assigment_list)
+        final_expr = self._tree.children[1]
+        self._parse_expression(final_expr)
+
+class CStyleForExprScope(ExprScope):
+    '''
+    This is a child class of ExprSope. It is used for `for` expressions in list comprehnsions that
+    use c-style syntax. It is split into two scopes, the first is the initial assignments and the
+    end condition and the final expression. This is needed as the end condition and the final expression
+    will run before the iterators ever happen. The iterators are in an iterator scope
+    (CStyleForIterScope) as they overwrite the variables in the in this scope.
+    '''
+
+    def _parse_scope(self, overload_tree=None):
+        '''
+        Parses the for expression. The two children should be the c-style for loop asignment and
+        then the actual final expression.
+        '''
+
+        c_style_assignment = self._tree.children[0]
+        initial_asignment_list = c_style_assignment.children[0].children
+        end_condition = c_style_assignment.children[1]
+        iterater_scope = CStyleForIterScope(c_style_assignment.children[2], self)
+    
+        self._parse_expr_assignment_list(initial_asignment_list)
+        self._parse_expression(end_condition)
+
+        final_expr = self._tree.children[1]
+        self._parse_expression(final_expr)
+        self._internal_scopes.append(iterater_scope)
+
+class CStyleForIterScope(ExprScope):
+    '''
+    The iter schope for CStyleForExprScope. This only handles the iterator assigments
+    '''
+
+    def _parse_scope(self, overload_tree=None):
+        self._parse_expr_assignment_list(self._tree.children)
+
+    def _check_overwrite_var(self, var_defs):
+        '''
+        Do not warn about overwriting from lower scope in the iterator.
+        '''
+        super()._check_overwrite_var(var_defs, allow_overwrite_from_lower=True)
+
+class EachExprScope(ExprScope):
+    '''
+    This is a child class of ExprSope. It is used for `each` expressions in list comprehnsions.
+    '''
+
+    def _parse_scope(self, overload_tree=None):
+        '''
+        Parses the expression.
+        '''
+
+        final_expr = self._tree.children[0]
+        self._parse_expression(final_expr)
+
+class IfExprScope(ExprScope):
+    '''
+    This is a child class of ExprSope. It is used for `if` expressions in list comprehnsions.
+    '''
+
+    def _parse_scope(self, overload_tree=None):
+        '''length is 2 if this is just and if, and 4 if it is an if and an else'''
+        
+        conditional = self._tree.children[0]
+        if_chosen_expr = self._tree.children[1]
+        self._parse_expression(conditional)
+        self._parse_expression(if_chosen_expr)
+        if len(self._tree.children) > 2:
+            scope = ElseExprScope(self._tree.children[3], self)
+            self._internal_scopes.append(scope)
+
+class ElseExprScope(ExprScope):
+    '''
+    This is a child class of ExprSope. It is used for `else` expressions in list comprehnsions.
+    '''
+    def _parse_scope(self, overload_tree=None):
+        '''
+        Parses the expression.
+        '''
+
+        self._parse_expression(self._tree)
+
+class ListCompScope(ScopeContents):
     '''
     This is a child class of ScopeContents. It holds the defined variables and the
     used functions and variables for a let expression (i.e. let used in and expression
@@ -517,15 +676,18 @@ class LetExprScope(ScopeContents):
         super().__init__(tree, parent, top_level=False, preassigned_vars=None)
 
     def _parse_scope(self, overload_tree=None):
-        '''
-        Parses the let expression. This will have the full let_expr tree. The two
-        children should be the list of assignments and then the actual final expression.
-        '''
-        assigment_list = self._tree.children[0].children
-        final_expr = self._tree.children[1]
-        for assignment in assigment_list:
-            self._parse_assignment(assignment)
-        var_list, func_calls, let_exprs = utilities.get_vars_funcs_lets_in_expr(final_expr)
-        self._used_vars += var_list
-        self._parse_function_calls(func_calls)
-        self._parse_let_exprs(let_exprs)
+        #TODO finish parsing the list comps
+        list_comp_tree = self._tree.children[0]
+        list_comp_type = list_comp_tree.data
+        
+        if list_comp_type == "lc_for":
+            scope = ForExprScope(list_comp_tree, self)
+        elif list_comp_type == "lc_for_c_style":
+            scope = CStyleForExprScope(list_comp_tree, self)
+        elif list_comp_type == "lc_each":
+            scope = EachExprScope(list_comp_tree, self)
+        elif list_comp_type == "lc_if":
+            scope = IfExprScope(list_comp_tree, self)
+        elif list_comp_type == "lc_let":
+            scope = LetExprScope(list_comp_tree, self)
+        self._internal_scopes.append(scope)

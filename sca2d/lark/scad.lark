@@ -127,7 +127,7 @@ list_comp_expr: lc_for
               | lc_for_c_style
               | lc_let_expr
 
-//list comprehention version of for and if
+//list comprehension version of for and if
 lc_for: _for_header _expr_or_lcomp_expr
 lc_if: _if_header _expr_or_lcomp_expr [else _expr_or_lcomp_expr]
 

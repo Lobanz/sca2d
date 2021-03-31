@@ -27,7 +27,7 @@ def is_termination(tree_or_token):
         return False
     return tree_or_token.type == 'TERMINATION'
 
-def get_vars_funcs_lets_in_expr(expr):
+def get_constituents_of_expr(expr):
     """
     Returns a list of the variables used and functions called in the input
     expression. Two lists are returned. For variables the list is of
@@ -36,18 +36,20 @@ def get_vars_funcs_lets_in_expr(expr):
     """
     excluded_trees = ['let_expr','echo_func', 'list_comp_expr']
     if expr.data == 'function_call':
-        return [], [expr], []
+        return [], [expr], [], []
     if expr.data == 'let_expr':
-        return [], [], [expr]
+        return [], [], [expr], []
+    if expr.data == 'list_comp_expr':
+        return [], [], [], [expr]
     var_tokens = get_all_matching_tokens(expr,
                                          'VARIABLE',
                                          exclude_trees=excluded_trees)
     func_trees = get_all_matching_subtrees(expr , 'function_call', exclude_trees=excluded_trees)
     lc_trees = get_all_matching_subtrees(expr , 'list_comp_expr', include_nested=False)
-    #TODO: Make an expression class and then pass back LC_trees for processing into scopes
+
     let_expr_trees = get_all_matching_subtrees(expr , 'let_expr', include_nested=False)
     variables = [Variable(token) for token in var_tokens]
-    return variables, func_trees, let_expr_trees
+    return variables, func_trees, let_expr_trees, lc_trees
 
 def parse_assignment(assign_tree):
     """
@@ -56,8 +58,8 @@ def parse_assignment(assign_tree):
     """
     assigned_var = Variable(assign_tree.children[0])
     expr = assign_tree.children[1]
-    used_vars, used_functions, let_exprs = get_vars_funcs_lets_in_expr(expr)
-    return assigned_var, used_vars, used_functions, let_exprs
+    used_vars, used_functions, let_exprs, list_comps = get_constituents_of_expr(expr)
+    return assigned_var, used_vars, used_functions, let_exprs, list_comps
 
 def get_all_matching_subtrees(tree, tree_name, include_nested=True, exclude_trees=None):
     """
