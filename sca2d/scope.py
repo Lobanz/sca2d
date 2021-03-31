@@ -403,7 +403,8 @@ class ScopeContents:
             if definition in self._assigned_vars[:i]:
                 self._record_message("W2001", definition.tree, [definition.name])
             elif definition in var_defs:
-                self._record_message("W2002", definition.tree, [definition.name])
+                if not definition.name.startswith('$'):
+                    self._record_message("W2002", definition.tree, [definition.name])
 
     def _check_overwrite_mod(self, mod_defs):
         '''
@@ -433,7 +434,8 @@ class ScopeContents:
         '''
         for var in self._assigned_vars:
             if var not in all_var_use:
-                self._record_message("W2007", var.tree, [var.name])
+                if not var.name.startswith('$'):
+                    self._record_message("W2007", var.tree, [var.name])
         for var in self._used_vars:
             if var not in all_var_defs:
                 self._record_message("E2001", var.tree, [var.name])
@@ -738,5 +740,3 @@ class AssertExprScope(ExprScope):
             self._record_message("E0003", self.tree, ["assert"])
         for arg in assert_call_args:
             self._parse_expression(arg.children[0])
-            
-        
