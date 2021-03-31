@@ -35,6 +35,7 @@ class ScopeContents:
         self._parent = parent
         self.messages = []
         self._parse_scope()
+        self._this_scope_disabled_messages = []
 
     def __str__(self):
         """
@@ -114,7 +115,8 @@ class ScopeContents:
         """
         Appends a message to self._messages.
         """
-        self.messages.append(Message(code, tree, args))
+        if code not in self._this_scope_disabled_messages:
+            self.messages.append(Message(code, tree, args))
 
     def _parse_scope(self, overload_tree=None):
         '''This function should be able to parse all rules in `_terminated_statements`
@@ -367,7 +369,7 @@ class ScopeContents:
 
         return all_var_use, all_mod_use, all_func_use
 
-    def _check_overwrite_var(self, var_defs, allow_overwrite_from_lower=False):
+    def _check_overwrite_var(self, var_defs):
         '''
         Check if variable overwritten in this scope
         '''
@@ -375,8 +377,7 @@ class ScopeContents:
             if definition in self._assigned_vars[:i]:
                 self._record_message("W2001", definition.tree, [definition.name])
             elif definition in var_defs:
-                if not allow_overwrite_from_lower:
-                    self._record_message("W2002", definition.tree, [definition.name])
+                self._record_message("W2002", definition.tree, [definition.name])
 
     def _check_overwrite_mod(self, mod_defs):
         '''
@@ -615,14 +616,12 @@ class CStyleForIterScope(ExprScope):
     The iter schope for CStyleForExprScope. This only handles the iterator assigments
     '''
 
+    def __init__(self, tree, parent):
+        super().__init__(tree, parent)
+        self._this_scope_disabled_messages.append('W2002')
+
     def _parse_scope(self, overload_tree=None):
         self._parse_expr_assignment_list(self._tree.children)
-
-    def _check_overwrite_var(self, var_defs):
-        '''
-        Do not warn about overwriting from lower scope in the iterator.
-        '''
-        super()._check_overwrite_var(var_defs, allow_overwrite_from_lower=True)
 
 class EachExprScope(ExprScope):
     '''
@@ -689,6 +688,6 @@ class ListCompScope(ScopeContents):
             scope = EachExprScope(list_comp_tree, self)
         elif list_comp_type == "lc_if":
             scope = IfExprScope(list_comp_tree, self)
-        elif list_comp_type == "lc_let":
+        elif list_comp_type == "lc_let_expr":
             scope = LetExprScope(list_comp_tree, self)
         self._internal_scopes.append(scope)

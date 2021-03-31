@@ -116,8 +116,9 @@ variable: VARIABLE
 number: NUMBER
 string: ESCAPED_STRING
 
-_expr_or_lcomp_expr: _expr
-                   | list_comp_expr
+//list comp expressions take priprity so correct version of let is used.
+_expr_or_lcomp_expr: list_comp_expr
+                   | _expr
 
 
 //list comprehension expressions

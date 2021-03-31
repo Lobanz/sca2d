@@ -59,7 +59,8 @@ class AnalyserTestCase(unittest.TestCase):
                     'echo([each [1,2,5]]);',
                     'echo([if (1==2) 4]);',
                     'echo([if (1==2) 3 else 5]);',
-                    'echo([for (a = 0, b = a+1;b < 1000;x = a + b, a = b, b = x) a]);']
+                    'echo([for (a = 0, b = a+1;b < 1000;x = a + b, a = b, b = x) a]);',
+                    'echo([for (i = [1,2]) let(j = i*2) j*i ]);']
 
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(snippet, ignore_list=['I1001'])

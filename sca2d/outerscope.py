@@ -37,6 +37,10 @@ class OuterScope(ScopeContents):
         # This will begin parsing the tree for this file and all sub trees
         # See ScopeContents._parse_scope
         super().__init__(tree, None, top_level=True)
+        #Disable warnings on unused methods, functions, or variables in outer scope
+        self._this_scope_disabled_messages.append('W2007')
+        self._this_scope_disabled_messages.append('W2008')
+        self._this_scope_disabled_messages.append('W2009')
 
     @property
     def filename(self):
