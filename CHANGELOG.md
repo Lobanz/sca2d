@@ -2,7 +2,10 @@
 
 ## v0.0.7
 
-* Stop SCAD2D crashing if and argument is empty
+* Stop SCAD2D crashing if an argument is empty
+* Disable certain warnings for special variables
+* Add output summary
+* Improve exit code
 
 ## v0.0.6
 
