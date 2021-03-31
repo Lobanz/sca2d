@@ -92,6 +92,9 @@ class ModuleDef:
     def __str__(self):
         return self.name
 
+    def __repr__(self):
+        return "<sca2d.scadclasses.ModuleDef "+self.name+">"
+
     def __eq__(self, other):
         if isinstance(other, str):
             return self.name == other
@@ -114,6 +117,9 @@ class FunctionDef:
 
     def __str__(self):
         return self.name
+
+    def __repr__(self):
+        return "<sca2d.scadclasses.FunctionDef "+self.name+">"
 
     def __eq__(self, other):
         if isinstance(other, str):
@@ -139,6 +145,9 @@ class ModuleCall:
     def __str__(self):
         return self.name
 
+    def __repr__(self):
+        return "<sca2d.scadclasses.ModuleCall "+self.name+">"
+
     def __eq__(self, other):
         if isinstance(other, str):
             return self.name == other
@@ -161,6 +170,9 @@ class FunctionCall:
 
     def __str__(self):
         return self.name
+
+    def __repr__(self):
+        return "<sca2d.scadclasses.FunctionCall "+self.name+">"
 
     def __eq__(self, other):
         if isinstance(other, str):
@@ -187,6 +199,9 @@ class Variable:
 
     def __str__(self):
         return self.name
+
+    def __repr__(self):
+        return "<sca2d.scadclasses.Variable "+self.name+">"
 
     def __eq__(self, other):
         if isinstance(other, str):

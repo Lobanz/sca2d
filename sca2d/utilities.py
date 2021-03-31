@@ -34,22 +34,21 @@ def get_constituents_of_expr(expr):
     sca2d.scadclasses.Variable objects but for the function calls they are
     lark.tree.Tree as they will require further processing in the calling scope.
     """
-    excluded_trees = ['let_expr','echo_func', 'list_comp_expr']
+    excluded_trees = ['let_expr','echo_func', 'list_comp_expr', 'assert_func_expr']
     if expr.data == 'function_call':
-        return [], [expr], [], []
-    if expr.data == 'let_expr':
-        return [], [], [expr], []
-    if expr.data == 'list_comp_expr':
-        return [], [], [], [expr]
+        return [], [expr], []
+    if expr.data in ['let_expr', 'list_comp_expr', 'assert_func_expr']:
+        return [], [], [expr]
     var_tokens = get_all_matching_tokens(expr,
                                          'VARIABLE',
                                          exclude_trees=excluded_trees)
     func_trees = get_all_matching_subtrees(expr , 'function_call', exclude_trees=excluded_trees)
     lc_trees = get_all_matching_subtrees(expr , 'list_comp_expr', include_nested=False)
-
     let_expr_trees = get_all_matching_subtrees(expr , 'let_expr', include_nested=False)
+    assert_exprs = get_all_matching_subtrees(expr , 'assert_func_expr', include_nested=False)
+    complex_expressions = lc_trees + let_expr_trees + assert_exprs
     variables = [Variable(token) for token in var_tokens]
-    return variables, func_trees, let_expr_trees, lc_trees
+    return variables, func_trees, complex_expressions
 
 def parse_assignment(assign_tree):
     """
@@ -58,8 +57,8 @@ def parse_assignment(assign_tree):
     """
     assigned_var = Variable(assign_tree.children[0])
     expr = assign_tree.children[1]
-    used_vars, used_functions, let_exprs, list_comps = get_constituents_of_expr(expr)
-    return assigned_var, used_vars, used_functions, let_exprs, list_comps
+    used_vars, used_functions, complex_expressions = get_constituents_of_expr(expr)
+    return assigned_var, used_vars, used_functions, complex_expressions
 
 def get_all_matching_subtrees(tree, tree_name, include_nested=True, exclude_trees=None):
     """

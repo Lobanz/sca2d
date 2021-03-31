@@ -105,6 +105,7 @@ MESSAGES = {
     "F0002": "Cannot open file.",
     "E0001": "Argument in definition should be a variable or a variable with default value.",
     "E0002": "Defining an non-keyword argument after a keyword argument.",
+    "E0003": "Wrong number of input arguments for Built-In call: %s",
     "E1001": "`use` or `include` can only be used in the outer scope.",
     "E2001": "Variable `%s` used but never defined.",
     "E2002": "Module `%s` used but never defined.",
@@ -130,5 +131,8 @@ MESSAGES = {
     "I0002": "Empty scope",
     "I1003": "Debug modifier in use.",
     "I1001": "Overly complicated argument contains %s tokens.",
-    "D0001": "Assign is depreciated. Use a regular assignment."
+    "I2001": "Assert called without message. Consider adding a message.",
+    "D0001": "Assign is depreciated. Use a regular assignment.",
+    "U0001": "Token of type %s cannot be processed. This is a SCA2D problem",
+    "U0002": "Token of type %s misidentified as complex expression. This is a SCA2D problem"
 }

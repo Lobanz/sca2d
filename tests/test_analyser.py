@@ -74,3 +74,20 @@ class AnalyserTestCase(unittest.TestCase):
             success, messages = self.analyser.analyse_code(snippet, ignore_list=['I1001'])
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
+
+    def test_inline_assert_with_complex_expr(self):
+        '''Test function definitions work correctly'''
+        snippets = ['a=[1,2];echo(assert(is_list(a), "msg")let(b = a+[1,1], c = [for (i = b) if (i>2) 0 else a]) c+1);']
+        for snippet in snippets:
+            success, messages = self.analyser.analyse_code(snippet, ignore_list=['I1001'])
+            self.assertEqual(success, 1)
+            self.assertEqual(len(messages), 0)
+
+    def test_inline_assert_with_complex_expr_and_undefined_var(self):
+        '''Test function definitions work correctly'''
+        snippets = ['a=[1,2];echo(assert(is_list(a), "msg")let(b = a+[1,1], c = [for (i = b) if (i>2) 0 else a]) c+z);']
+        for snippet in snippets:
+            success, messages = self.analyser.analyse_code(snippet, ignore_list=['I1001'])
+            self.assertEqual(success, 1)
+            self.assertEqual(len(messages), 1)
+            self.assertEqual(messages[0].code, "E2001")

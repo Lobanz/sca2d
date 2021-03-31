@@ -34,8 +34,9 @@ class ScopeContents:
         self._internal_scopes = []
         self._parent = parent
         self.messages = []
-        self._parse_scope()
         self._this_scope_disabled_messages = []
+        #Finally parse the scope
+        self._parse_scope()
 
     def __str__(self):
         """
@@ -152,14 +153,15 @@ class ScopeContents:
             elif child.data == "modified_flow_or_mod_call":
                 self._record_message("I1003", child)
                 self._parse_scope(child)
+            else:
+                self._record_message("U0001", child, [child.data])
 
     def _parse_assignment(self, assign_tree):
-        assigned_var, used_vars, func_calls, let_exprs, list_comps = utilities.parse_assignment(assign_tree)
+        assigned_var, used_vars, func_calls, complex_expressions = utilities.parse_assignment(assign_tree)
         self._assigned_vars.append(assigned_var)
         self._used_vars += used_vars
         self._parse_function_calls(func_calls)
-        self._parse_let_exprs(let_exprs)
-        self._parse_list_comps(list_comps)
+        self._parse_complex_exprs(complex_expressions)
 
     def _parse_for(self, control_tree):
         scope = SequentialControlScope(control_tree, self)
@@ -169,6 +171,23 @@ class ScopeContents:
         scope = SequentialControlScope(control_tree, self)
         self._internal_scopes.append(scope)
 
+    def _parse_complex_exprs(self, exprs):
+        let_exprs = []
+        list_comps = []
+        assert_exprs = []
+        for expr in exprs:
+            if expr.data == 'let_expr':
+                let_exprs.append(expr)
+            elif expr.data == 'list_comp_expr':
+                list_comps.append(expr)
+            elif expr.data == 'assert_func_expr':
+                assert_exprs.append(expr)
+            else:
+                self._record_message("U0002", expr, [expr.data])
+        self._parse_let_exprs(let_exprs)
+        self._parse_list_comps(list_comps)
+        self._parse_assert_exprs(assert_exprs)
+
     def _parse_let_exprs(self, let_exprs):
         for let_expr in let_exprs:
             scope = LetExprScope(let_expr, self)
@@ -177,6 +196,11 @@ class ScopeContents:
     def _parse_list_comps(self, list_comps):
         for list_comp in list_comps:
             scope = ListCompScope(list_comp, self)
+            self._internal_scopes.append(scope)
+
+    def _parse_assert_exprs(self, assert_exprs):
+        for assert_expr in assert_exprs:
+            scope = AssertExprScope(assert_expr, self)
             self._internal_scopes.append(scope)
 
     def _parse_module_definition(self, mod_def_tree):
@@ -230,23 +254,21 @@ class ScopeContents:
         control_assign_list = control_tree.children[0].children
         assigned_vars = []
         for assignment in  control_assign_list:
-            assigned_var, used_vars, func_calls, let_exprs, list_comps  = utilities.parse_assignment(assignment)
+            assigned_var, used_vars, func_calls, complex_expressions  = utilities.parse_assignment(assignment)
             assigned_vars.append(assigned_var)
             self._used_vars += used_vars
             self._parse_function_calls(func_calls)
-            self._parse_let_exprs(let_exprs)
-            self._parse_list_comps(list_comps)
+            self._parse_complex_exprs(complex_expressions)
 
         control_scope = control_tree.children[1]
         self._add_control_scope(control_scope, assigned_vars)
 
     def _parse_if(self, control_tree):
         control_condition = control_tree.children[0]
-        var_list, func_calls, let_exprs, list_comps = utilities.get_constituents_of_expr(control_condition)
+        var_list, func_calls, complex_expressions = utilities.get_constituents_of_expr(control_condition)
         self._used_vars += var_list
         self._parse_function_calls(func_calls)
-        self._parse_let_exprs(let_exprs)
-        self._parse_list_comps(list_comps)
+        self._parse_complex_exprs(complex_expressions)
 
         control_scope = control_tree.children[1]
         self._add_control_scope(control_scope)
@@ -271,7 +293,7 @@ class ScopeContents:
         """
         This is used to parse the function header for both
         definitions and calls, the argment lists are returned and
-        passd to wither parse_def_args or parse_call_args
+        passd to either parse_def_args or parse_call_args
         """
         name = header_tree.children[0].children[0].value
         arg_trees = header_tree.children[1:]
@@ -291,12 +313,11 @@ class ScopeContents:
         n_kwargs = 0
         for arg in args:
             if arg.data == 'kwarg':
-                assigned_var, used_vars, func_calls, let_exprs, list_comps  = utilities.parse_assignment(arg)
+                assigned_var, used_vars, func_calls, complex_expressions  = utilities.parse_assignment(arg)
                 assigned_vars.append(assigned_var)
                 self._used_vars += used_vars
                 self._parse_function_calls(func_calls)
-                self._parse_let_exprs(let_exprs)
-                self._parse_list_comps(list_comps)
+                self._parse_complex_exprs(complex_expressions)
 
                 n_kwargs += 1
             elif arg.data == 'variable':
@@ -317,19 +338,17 @@ class ScopeContents:
         n_kwargs = 0
         for arg in args:
             if arg.data == 'kwarg':
-                assigned_var, used_vars, func_calls, let_exprs, list_comps  = utilities.parse_assignment(arg)
+                assigned_var, used_vars, func_calls, complex_expressions  = utilities.parse_assignment(arg)
                 assigned_vars.append(assigned_var)
                 self._used_vars += used_vars
                 self._parse_function_calls(func_calls)
-                self._parse_let_exprs(let_exprs)
-                self._parse_list_comps(list_comps)
+                self._parse_complex_exprs(complex_expressions)
                 n_kwargs += 1
             else:
-                var_list, func_calls, let_exprs, list_comps = utilities.get_constituents_of_expr(arg)
+                var_list, func_calls, complex_expressions = utilities.get_constituents_of_expr(arg)
                 self._used_vars += var_list
                 self._parse_function_calls(func_calls)
-                self._parse_let_exprs(let_exprs)
-                self._parse_list_comps(list_comps)
+                self._parse_complex_exprs(complex_expressions)
                 if n_kwargs>0:
                     self._record_message("E0002", arg)
 
@@ -470,11 +489,10 @@ class FunctionDefScope(ScopeContents):
         Overloading parse scope as the expected scope is a simply an expression
         '''
         function_expression = self._tree.children[0]
-        var_list, func_calls, let_exprs, list_comps = utilities.get_constituents_of_expr(function_expression)
+        var_list, func_calls, complex_expressions = utilities.get_constituents_of_expr(function_expression)
         self._used_vars += var_list
         self._parse_function_calls(func_calls)
-        self._parse_let_exprs(let_exprs)
-        self._parse_list_comps(list_comps)
+        self._parse_complex_exprs(complex_expressions)
 
 
 class ModuleCallScope(ScopeContents):
@@ -544,11 +562,10 @@ class ExprScope(ScopeContents):
     def _parse_expression(self, expr):
         """Parse an expression this may be the expression at the end of the scope or conditional
         such as in an if statement"""
-        var_list, func_calls, let_exprs, list_comps = utilities.get_constituents_of_expr(expr)
+        var_list, func_calls, complex_expressions = utilities.get_constituents_of_expr(expr)
         self._used_vars += var_list
         self._parse_function_calls(func_calls)
-        self._parse_let_exprs(let_exprs)
-        self._parse_list_comps(list_comps)
+        self._parse_complex_exprs(complex_expressions)
 
 class LetExprScope(ExprScope):
     '''
@@ -691,3 +708,28 @@ class ListCompScope(ScopeContents):
         elif list_comp_type == "lc_let_expr":
             scope = LetExprScope(list_comp_tree, self)
         self._internal_scopes.append(scope)
+
+class AssertExprScope(ExprScope):
+    '''
+    This is a child class of ExprSope. It is used for `assert` expressions. By assert expressions
+    we mean when an assert is used inline within an expression. Not the assert module when it is use
+    as its own terminated statement.
+    '''
+
+    def _parse_scope(self, overload_tree=None):
+        '''The scope has two elements these are the assert call and the following expression'''
+
+        assert_call_args = self._tree.children[0].children
+        self._parse_assert_call_args(assert_call_args)
+        final_expr = self._tree.children[1]
+        self._parse_expression(final_expr)
+
+    def _parse_assert_call_args(self, assert_call_args):
+        if len(assert_call_args) == 1:
+            self._record_message("I2001", self._parent.tree)
+        elif len(assert_call_args) != 2:
+            self._record_message("E0003", self._parent.tree, ["assert"])
+        for arg in assert_call_args:
+            self._parse_expression(arg.children[0])
+            
+        
