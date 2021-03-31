@@ -39,13 +39,11 @@ def get_constituents_of_expr(expr):
         return [], [expr], []
     if expr.data in ['let_expr', 'list_comp_expr', 'assert_func_expr']:
         return [], [], [expr]
-    var_tokens = get_all_matching_tokens(expr,
-                                         'VARIABLE',
-                                         exclude_trees=excluded_trees)
+    var_tokens = get_all_matching_tokens(expr, 'VARIABLE', exclude_trees=excluded_trees)
     func_trees = get_all_matching_subtrees(expr , 'function_call', exclude_trees=excluded_trees)
-    lc_trees = get_all_matching_subtrees(expr , 'list_comp_expr', include_nested=False)
-    let_expr_trees = get_all_matching_subtrees(expr , 'let_expr', include_nested=False)
-    assert_exprs = get_all_matching_subtrees(expr , 'assert_func_expr', include_nested=False)
+    lc_trees = get_all_matching_subtrees(expr , 'list_comp_expr', include_nested=False, exclude_trees=excluded_trees)
+    let_expr_trees = get_all_matching_subtrees(expr , 'let_expr', include_nested=False, exclude_trees=excluded_trees)
+    assert_exprs = get_all_matching_subtrees(expr , 'assert_func_expr', include_nested=False, exclude_trees=excluded_trees)
     complex_expressions = lc_trees + let_expr_trees + assert_exprs
     variables = [Variable(token) for token in var_tokens]
     return variables, func_trees, complex_expressions

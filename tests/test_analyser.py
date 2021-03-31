@@ -77,7 +77,8 @@ class AnalyserTestCase(unittest.TestCase):
 
     def test_inline_assert_with_complex_expr(self):
         '''Test function definitions work correctly'''
-        snippets = ['a=[1,2];echo(assert(is_list(a), "msg")let(b = a+[1,1], c = [for (i = b) if (i>2) 0 else a]) c+1);']
+        snippets = ['a=[1,2];echo(assert(is_list(a), "msg")let(b = a+[1,1], c = [for (i = b) if (i>2) 0 else a]) c+1);',
+                    'a=[1,2,3];z=let(b = [for (i = a) assert(i<4, "msg") i+1 ])b;']
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(snippet, ignore_list=['I1001'])
             self.assertEqual(success, 1)
@@ -85,7 +86,8 @@ class AnalyserTestCase(unittest.TestCase):
 
     def test_inline_assert_with_complex_expr_and_undefined_var(self):
         '''Test function definitions work correctly'''
-        snippets = ['a=[1,2];echo(assert(is_list(a), "msg")let(b = a+[1,1], c = [for (i = b) if (i>2) 0 else a]) c+z);']
+        snippets = ['a=[1,2];echo(assert(is_list(a), "msg")let(b = a+[1,1], c = [for (i = b) if (i>2) 0 else a]) c+z);',
+                    'a=[1,2,3];z=let(b = [for (i = a) assert(i<4, "msg") i+k ])b;']
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(snippet, ignore_list=['I1001'])
             self.assertEqual(success, 1)

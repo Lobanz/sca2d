@@ -726,9 +726,9 @@ class AssertExprScope(ExprScope):
 
     def _parse_assert_call_args(self, assert_call_args):
         if len(assert_call_args) == 1:
-            self._record_message("I2001", self._parent.tree)
+            self._record_message("I2001", self.tree)
         elif len(assert_call_args) != 2:
-            self._record_message("E0003", self._parent.tree, ["assert"])
+            self._record_message("E0003", self.tree, ["assert"])
         for arg in assert_call_args:
             self._parse_expression(arg.children[0])
             
