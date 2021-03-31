@@ -33,7 +33,12 @@ If you have problems with installation possible problems include:
 To analyse a `.scad` file run:
 
     sca2d filename.scad
-This will print the any code messages to the screen.
+This will print any code messages to the screen.
+
+To analyse all `.scad` files in a directory run:
+
+    sca2d directory_path
+This will also print any code messages to the screen.
 
 If you wish to inspect the parse tree that SCA2D generates and then uses you can instead run:
 
@@ -45,14 +50,6 @@ the tree will be printed into a file called `output.sca2d`.
 * Parsing most `.scad` files. We don't yet to extensive testing. Please raise an issue if you find a parsing error in SCA2D.
 * Parsing included and used `.scad` files and checking variable, function, and module usage in different scopes.
 * Checking for a minimal number of code errors
-
-## What needs work
-
-* List comprehensions are parsed and lexed but not analysed yet!
-* Need to decide a useful set of conventions and rules to check for.
-* The messaging system is not customisable yet.
-* Need to build up a decent set of tests examples, to test that the analysis is working correctly.
-* Complexity criteria are simplistic and need improving.
 
 ## How to get involved
 
