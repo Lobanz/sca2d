@@ -468,7 +468,8 @@ class FunctionDefScope(ScopeContents):
         '''
         Overloading parse scope as the expected scope is a simply an expression
         '''
-        var_list, func_calls, let_exprs, list_comps = utilities.get_constituents_of_expr(self._tree)
+        function_expression = self._tree.children[0]
+        var_list, func_calls, let_exprs, list_comps = utilities.get_constituents_of_expr(function_expression)
         self._used_vars += var_list
         self._parse_function_calls(func_calls)
         self._parse_let_exprs(let_exprs)

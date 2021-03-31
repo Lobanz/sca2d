@@ -42,15 +42,33 @@ class AnalyserTestCase(unittest.TestCase):
         self.assertEqual(success, 1)
         self.assertEqual(len(messages), 0)
 
+    def test_recursive_let_expression_pass(self):
+        '''This is a let expression which not a let module as they are
+        parse differently'''
+        snippets = ['echo(let (x = 1, y = x + 1) y+3);']
+        for snippet in snippets:
+            success, messages = self.analyser.analyse_code(snippet)
+            self.assertEqual(success, 1)
+            self.assertEqual(len(messages), 0)
+
     def test_list_comp_variable_usage(self):
         '''Check variable useage is recognised inside a list comprehension'''
         snippets = ['a=3; dims = [for (d = [1,2,3]) d*a]; for (dim = dims) cube([10/dim,dim,dim]);',
+                    "echo([for (d = [1,2],c = [d,1]) c]);",
                     'echo([for (d = [1,2,3]) d*d]);',
                     'echo([each [1,2,5]]);',
                     'echo([if (1==2) 4]);',
                     'echo([if (1==2) 3 else 5]);',
                     'echo([for (a = 0, b = a+1;b < 1000;x = a + b, a = b, b = x) a]);']
 
+        for snippet in snippets:
+            success, messages = self.analyser.analyse_code(snippet, ignore_list=['I1001'])
+            self.assertEqual(success, 1)
+            self.assertEqual(len(messages), 0)
+
+    def test_function_defintion(self):
+        '''Test function definitions work correctly'''
+        snippets = ['function A() = let(a = [1,1],b = [for (i=a) i]) b;echo(A());']
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(snippet, ignore_list=['I1001'])
             self.assertEqual(success, 1)
