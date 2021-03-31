@@ -8,7 +8,7 @@ from lark.exceptions import LarkError
 from sca2d.outerscope import OuterScope, NonFileOuterScope
 from sca2d.scadclasses import UseIncStatment, DummyTree
 from sca2d.utilities import locate_file
-from sca2d.messages import Message, print_messages
+from sca2d.messages import Message
 
 class ScadParser():
     '''
@@ -75,7 +75,7 @@ class Analyser:
             return Message("F0001", DummyTree(), [err_str])
         return tree
 
-    def analyse_file(self, filename, output_tree=False, colour=False, ignore_list=None):
+    def analyse_file(self, filename, output_tree=False, ignore_list=None):
         """
         Run sca2d on the input file analysing all code and printing errors.
         Returns false only on a fatal error, else returns true.
@@ -84,11 +84,15 @@ class Analyser:
 
         scope = self.get_scope_from_file(filename)
         [success, all_messages] = self.analyse_scope(scope, ignore_list=ignore_list)
-        print_messages(all_messages, filename, colour=colour)
+
         if success and output_tree:
-            with open('output.sca2d', 'w') as file_obj:
+            if filename.endswith('.scad'):
+                out_file = filename[:-2]+'2d'
+            else:
+                out_file = filename+'.sca2d'
+            with open(out_file, 'w') as file_obj:
                 file_obj.write(scope.tree.pretty())
-        return success
+        return [success, all_messages]
 
     def analyse_code(self, scad_code, ignore_list=None):
         """

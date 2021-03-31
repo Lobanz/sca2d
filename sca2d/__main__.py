@@ -4,6 +4,7 @@ import os
 import sys
 import argparse
 from sca2d import Analyser
+from sca2d.messages import print_messages, count_messages
 
 def parse_args():
     """
@@ -26,7 +27,39 @@ def parse_args():
     parser.add_argument("--verbose",
                         help=("Put SCA2D into verbose mode."),
                         action="store_true")
+    parser.add_argument("--debug",
+                        help=("Also print SCA2D debug messages"),
+                        action="store_true")
     return parser.parse_args()
+
+
+def _run_on_file(args, analyser):
+    [parsed, all_messages] = analyser.analyse_file(args.file_or_dir_name,
+                                                   output_tree=args.output_tree)
+    print_messages(all_messages, args.file_or_dir_name, args.colour, args.debug)
+    return [parsed, all_messages]
+
+def _get_all_scad_files(dir_name):
+    scad_files = []
+    for root, _, files in os.walk(dir_name):
+        for name in files:
+            if name.endswith('.scad'):
+                scad_filename = os.path.join(root, name)
+                scad_files.append(scad_filename)
+    return scad_files
+
+
+def _run_on_dir(args, analyser):
+    parsed = True
+    all_messages = []
+    scad_files = _get_all_scad_files(args.file_or_dir_name)
+    for scad_filename in scad_files:
+        [file_parsed, file_messages] = analyser.analyse_file(scad_filename,
+                                                             output_tree=args.output_tree)
+        print_messages(file_messages, scad_filename, args.colour, args.debug)
+        parsed = parsed and file_parsed
+        all_messages += file_messages
+    return [parsed, all_messages]
 
 def main():
     '''
@@ -36,29 +69,20 @@ def main():
     args = parse_args()
     analyser = Analyser(verbose=args.verbose)
     if os.path.isfile(args.file_or_dir_name):
-        
-        parsed = analyser.analyse_file(args.file_or_dir_name,
-                                    output_tree=args.output_tree,
-                                    colour=args.colour)
+        [_, all_messages] = _run_on_file(args, analyser)
+
     elif os.path.isdir(args.file_or_dir_name):
-        parsed = True
-        for root, dirs, files in os.walk(args.file_or_dir_name):
-            for name in files:
-                if name.endswith('.scad'):
-                    scad_filename = os.path.join(root, name)
-                    file_parsed = analyser.analyse_file(scad_filename,
-                                  output_tree=args.output_tree,
-                                  colour=args.colour)
-                    parsed = parsed and file_parsed
-        
+        [_, all_messages] = _run_on_dir(args, analyser)
     else:
         print("Cannot find file or directory!")
         sys.exit(-1)
 
-    if parsed:
-        sys.exit(0)
-    else:
+    message_summary = count_messages(all_messages)
+    print(message_summary)
+
+    if (message_summary.fatal + message_summary.error) > 0:
         sys.exit(1)
+    sys.exit(0)
 
 if __name__ == "__main__":
     main()

@@ -2,16 +2,63 @@
 Defines the messages used by SCA2D when checks fail.
 '''
 
+from dataclasses import dataclass
 import logging
 from colorama import Fore, Back, Style
 
-def print_messages(messages, filename, colour=False):
+
+@dataclass
+class MessageSummary:
+    '''
+    A class to hold the summaries of the number of messages
+    '''
+    fatal: int = 0
+    error: int = 0
+    warning: int = 0
+    info: int = 0
+    deprecated: int = 0
+    debug: int = 0
+
+    def __str__(self):
+        ret = "\nSCA2D message summary\n=====================\n"
+        ret += f"Fatal errors: {self.fatal}\n"
+        ret += f"Errors:       {self.error}\n"
+        ret += f"Warnings:     {self.warning}\n"
+        ret += f"Info:         {self.info}\n"
+        ret += f"Depreciated   {self.deprecated}\n"
+        return ret
+
+def count_messages(messages):
+    """
+    Count the number of messages of each type
+    """
+    summary = MessageSummary()
+    for message in messages:
+        code_type = message.code[0]
+        if code_type == "F":
+            summary.fatal += 1
+        elif code_type == "E":
+            summary.error += 1
+        elif code_type == "W":
+            summary.warning += 1
+        elif code_type == "I":
+            summary.info += 1
+        elif code_type == "D":
+            summary.deprecated += 1
+        elif code_type == "U":
+            summary.debug += 1
+    return summary
+
+def print_messages(messages, filename, colour=False, debug=False):
     """
     Print all collected messages for this file.
     """
     if len(messages) > 0:
         messages.sort(key=lambda msg: (msg.line, msg.column))
         for message in messages:
+            if (not debug) and message.code.startswith("U"):
+                #If not in debug mode do not print U-type warnings
+                continue
             print(message.pretty(filename, colour=colour))
     else:
         no_msg_text = (f"{filename} passed all checks!")
