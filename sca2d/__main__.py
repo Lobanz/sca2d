@@ -1,5 +1,6 @@
 '''The entry point for SCA2D. This file runs when you run `sca2d` in terminal'''
 
+import os
 import sys
 import argparse
 from sca2d import Analyser
@@ -11,10 +12,10 @@ def parse_args():
     this description.
     """
     parser = argparse.ArgumentParser(description="SCA2D - A static code analyser for OpenSCAD.")
-    parser.add_argument("filename",
-                        metavar="<filename>",
+    parser.add_argument("file_or_dir_name",
+                        metavar="<file_or_dir_name>",
                         type=str,
-                        help="The .scad file to analyse.")
+                        help="The .scad file to analyse or the directory to analyse.")
     parser.add_argument("--output-tree",
                         help="Output the parse tree to output.sca2d",
                         action="store_true")
@@ -34,9 +35,26 @@ def main():
     '''
     args = parse_args()
     analyser = Analyser(verbose=args.verbose)
-    parsed = analyser.analyse_file(args.filename,
-                                   output_tree=args.output_tree,
-                                   colour=args.colour)
+    if os.path.isfile(args.file_or_dir_name):
+        
+        parsed = analyser.analyse_file(args.file_or_dir_name,
+                                    output_tree=args.output_tree,
+                                    colour=args.colour)
+    elif os.path.isdir(args.file_or_dir_name):
+        parsed = True
+        for root, dirs, files in os.walk(args.file_or_dir_name):
+            for name in files:
+                if name.endswith('.scad'):
+                    scad_filename = os.path.join(root, name)
+                    file_parsed = analyser.analyse_file(scad_filename,
+                                  output_tree=args.output_tree,
+                                  colour=args.colour)
+                    parsed = parsed and file_parsed
+        
+    else:
+        print("Cannot find file or directory!")
+        sys.exit(-1)
+
     if parsed:
         sys.exit(0)
     else:
