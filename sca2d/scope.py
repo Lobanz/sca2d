@@ -171,7 +171,7 @@ class ScopeContents:
         for let_expr in let_exprs:
             scope = LetExprScope(let_expr, self)
             self._internal_scopes.append(scope)
-    
+
     def _parse_list_comps(self, list_comps):
         for list_comp in list_comps:
             scope = ListCompScope(list_comp, self)
@@ -601,7 +601,7 @@ class CStyleForExprScope(ExprScope):
         initial_asignment_list = c_style_assignment.children[0].children
         end_condition = c_style_assignment.children[1]
         iterater_scope = CStyleForIterScope(c_style_assignment.children[2], self)
-    
+
         self._parse_expr_assignment_list(initial_asignment_list)
         self._parse_expression(end_condition)
 
@@ -643,7 +643,7 @@ class IfExprScope(ExprScope):
 
     def _parse_scope(self, overload_tree=None):
         '''length is 2 if this is just and if, and 4 if it is an if and an else'''
-        
+
         conditional = self._tree.children[0]
         if_chosen_expr = self._tree.children[1]
         self._parse_expression(conditional)
@@ -676,10 +676,10 @@ class ListCompScope(ScopeContents):
         super().__init__(tree, parent, top_level=False, preassigned_vars=None)
 
     def _parse_scope(self, overload_tree=None):
-        #TODO finish parsing the list comps
+
         list_comp_tree = self._tree.children[0]
         list_comp_type = list_comp_tree.data
-        
+
         if list_comp_type == "lc_for":
             scope = ForExprScope(list_comp_tree, self)
         elif list_comp_type == "lc_for_c_style":

@@ -75,7 +75,7 @@ class Analyser:
             return Message("F0001", DummyTree(), [err_str])
         return tree
 
-    def analyse_file(self, filename, output_tree=False, colour=False):
+    def analyse_file(self, filename, output_tree=False, colour=False, ignore_list=None):
         """
         Run sca2d on the input file analysing all code and printing errors.
         Returns false only on a fatal error, else returns true.
@@ -83,14 +83,14 @@ class Analyser:
         #set defaults before running
 
         scope = self.get_scope_from_file(filename)
-        [success, all_messages] = self.analyse_scope(scope)
+        [success, all_messages] = self.analyse_scope(scope, ignore_list=ignore_list)
         print_messages(all_messages, filename, colour=colour)
         if success and output_tree:
             with open('output.sca2d', 'w') as file_obj:
                 file_obj.write(scope.tree.pretty())
         return success
 
-    def analyse_code(self, scad_code):
+    def analyse_code(self, scad_code, ignore_list=None):
         """
         Run sca2d on the scad code.
         Returns 2 variable, the first a boolean on whether it was a
@@ -100,10 +100,10 @@ class Analyser:
 
         tree = self._parse_code(scad_code)
         scope = NonFileOuterScope(tree)
-        return self.analyse_scope(scope)
+        return self.analyse_scope(scope, ignore_list=ignore_list)
 
 
-    def analyse_scope(self, scope):
+    def analyse_scope(self, scope, ignore_list=None):
         """
         Run sca2d on the input scope analysing all code and printing errors.
         Returns 2 variable, the first a boolean on whether it was a
@@ -114,7 +114,19 @@ class Analyser:
             # message. return False and the message in a list
             return False, [scope]
         scope.analyse_tree(self)
-        return True, scope.collate_messages()
+
+        all_messages = scope.collate_messages()
+        if ignore_list is None:
+            messages = all_messages
+        elif isinstance(ignore_list, list):
+            messages = []
+            for message in all_messages:
+                if message.code not in ignore_list:
+                    messages.append(message)
+        else:
+            raise TypeError('ingore_list should be None or a List.')
+
+        return True, messages
 
     def get_scope_from_file(self, file_reference):
         '''
