@@ -1,9 +1,13 @@
 # Changelog
 
+## v0.0.7
+
+* Stop SCAD2D crashing if and argument is empty
+
 ## v0.0.6
 
 * Can analyse a whole folder from the command line (considerably faster than a bash loop) as files are only lexed and parsed once
-* Analysis of list comprensions
+* Analysis of list comprehensions
 * Fixed bugs in handling of complex nested functions like let and assert
 * Added method to execute SCAD2D on code from within python
 * Added unit tests for the analyser (more needed)

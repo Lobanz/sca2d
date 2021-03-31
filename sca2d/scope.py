@@ -300,7 +300,14 @@ class ScopeContents:
         if utilities.is_empty_arg(arg_trees[0]):
             args = []
         else:
-            args = [tree.children[0] for tree in arg_trees]
+            args = []
+            for tree in arg_trees:
+                if len(tree.children) == 1:
+                    args.append(tree.children[0])
+                elif len(tree.children) == 1:
+                    self._record_message("E0004", header_tree)
+                else:
+                    self._record_message("U0003", header_tree)
         return name, args
 
     def _parse_def_args(self, args):
