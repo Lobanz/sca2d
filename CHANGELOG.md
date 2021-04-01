@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.0.8
+* Disable variable overwritten within scope warning for special variables (requires further thought)
+* Add gitlab code quality output
+
 ## v0.0.7
 
 * Stop SCAD2D crashing if an argument is empty
