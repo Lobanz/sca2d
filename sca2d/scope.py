@@ -117,7 +117,7 @@ class ScopeContents:
         Appends a message to self._messages.
         """
         if code not in self._this_scope_disabled_messages:
-            self.messages.append(Message(code, tree, args))
+            self.messages.append(Message(self.filename, code, tree, args))
 
     def _parse_scope(self, overload_tree=None):
         '''This function should be able to parse all rules in `_terminated_statements`
@@ -400,10 +400,10 @@ class ScopeContents:
         Check if variable overwritten in this scope
         '''
         for i, definition in enumerate(self._assigned_vars):
-            if definition in self._assigned_vars[:i]:
-                self._record_message("W2001", definition.tree, [definition.name])
-            elif definition in var_defs:
-                if not definition.name.startswith('$'):
+            if not definition.name.startswith('$'):
+                if definition in self._assigned_vars[:i]:
+                    self._record_message("W2001", definition.tree, [definition.name])
+                elif definition in var_defs:
                     self._record_message("W2002", definition.tree, [definition.name])
 
     def _check_overwrite_mod(self, mod_defs):

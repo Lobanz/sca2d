@@ -43,7 +43,7 @@ This will also print any code messages to the screen.
 If you wish to inspect the parse tree that SCA2D generates and then uses you can instead run:
 
     sca2d --output-tree filename.scad
-the tree will be printed into a file called `output.sca2d`.
+the tree will be printed into a file called `filename.sca2d`.
 
 ## What works
 
