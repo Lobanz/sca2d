@@ -400,7 +400,7 @@ class ScopeContents:
         Check if variable overwritten in this scope
         '''
         for i, definition in enumerate(self._assigned_vars):
-            if not definition.name.startswith('$'):
+            if not definition.is_special():
                 if definition in self._assigned_vars[:i]:
                     self._record_message("W2001", definition.tree, [definition.name])
                 elif definition in var_defs:
@@ -434,7 +434,7 @@ class ScopeContents:
         '''
         for var in self._assigned_vars:
             if var not in all_var_use:
-                if not var.name.startswith('$'):
+                if not var.is_special():
                     self._record_message("W2007", var.tree, [var.name])
         for var in self._used_vars:
             if var not in all_var_defs:

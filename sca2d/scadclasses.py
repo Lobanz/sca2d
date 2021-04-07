@@ -217,6 +217,12 @@ class Variable:
         """
         return self.token
 
+    def is_special(self):
+        """
+        Returns whether this is an OpenSCAD "special variable" these are ones begining with $
+        """
+        return self.name.startswith('$')
+
 class UseIncStatment:
     '''
     Class for a scad use or include statment

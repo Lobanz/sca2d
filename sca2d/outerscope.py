@@ -5,6 +5,7 @@ sca2d to analyse the scad code.
 
 import os
 from copy import copy
+import re
 from sca2d.scope import ScopeContents
 from sca2d import utilities
 from sca2d.scadclasses import (UseIncStatment,
@@ -15,7 +16,7 @@ from sca2d.scadclasses import (UseIncStatment,
                                FunctionDef)
 from sca2d.messages import Message
 from sca2d.definitions import SCAD_VARS, SCAD_MODS, SCAD_FUNCS
-
+from sca2d.patterns import GOBAL_PATTERN
 
 class OuterScope(ScopeContents):
     """
@@ -92,6 +93,17 @@ class OuterScope(ScopeContents):
         self._check_pointless_scope()
         self._check_complicated_argument()
         self._check_defintions(analyser)
+        self._check_globals()
+
+    def _check_globals(self):
+        global_definitions = [var for var in self._assigned_vars if not var.is_special()]
+        n_globals = len(global_definitions)
+        if n_globals>3:
+            self._record_message("I1002", self.tree, [n_globals])
+        for var in global_definitions:
+            global_match = re.match(GOBAL_PATTERN, var.name)
+            if global_match is None:
+                self._record_message("I3001", var.tree, [var.name])
 
     def _check_defintions(self, analyser):
         defs_and_msgs = BUILT_IN_SCOPE.get_external_defintions(analyser)
