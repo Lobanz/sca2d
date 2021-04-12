@@ -31,10 +31,12 @@ class OuterScope(ScopeContents):
     on all internal scopes.
     """
 
-    def __init__(self, tree, filename):
+    def __init__(self, tree, scad_code, filename):
         self._filename = filename
         self._used_files = []
         self._included_files = []
+        #process the scad code into self._file_contents (a list each line)
+        self._process_scad_code(scad_code)
         # This will begin parsing the tree for this file and all sub trees
         # See ScopeContents._parse_scope
         super().__init__(tree, None, top_level=True)
@@ -51,6 +53,13 @@ class OuterScope(ScopeContents):
         return self._filename
 
     @property
+    def file_contents(self):
+        '''
+        Returns the contents of the scad file.
+        '''
+        return self._file_contents
+
+    @property
     def used_files(self):
         '''
         Returns a list of the files used as UseIncStatment objects.
@@ -63,6 +72,14 @@ class OuterScope(ScopeContents):
         Returns a list of the files included as UseIncStatment objects.
         '''
         return copy(self._included_files)
+
+    def _process_scad_code(self, scad_code):
+        if scad_code is None:
+            self._file_contents = []
+        else:
+            # Python has already ensured that \n is used for newlines
+            # on all platforms
+            self._file_contents = scad_code.split('\n')
 
     def _printed_var_lists(self, indent=2, this_indent=0):
         def print_list(plist):
@@ -265,9 +282,9 @@ class NonFileOuterScope(OuterScope):
     directory.
     """
 
-    def __init__(self, tree):
+    def __init__(self, tree, scad_code):
         filename = os.path.join(os.getcwd(), 'INPUT_CODE')
-        super().__init__(tree, filename)
+        super().__init__(tree, scad_code, filename)
 
 class BuiltInScope(OuterScope):
     """
@@ -275,7 +292,7 @@ class BuiltInScope(OuterScope):
     """
 
     def __init__(self):
-        super().__init__(DummyTree(), 'BUILT_IN')
+        super().__init__(DummyTree(), None, 'BUILT_IN')
         self._set_built_in_vars()
         self._set_built_in_mods()
         self._set_built_in_funcs()

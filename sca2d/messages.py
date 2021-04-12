@@ -144,8 +144,7 @@ class Message:
         '''
         The line in the code where the a check raised this message.
         '''
-        if self.tree.line == 0:
-            return 1
+
         return self.tree.line
 
     @property
@@ -153,8 +152,7 @@ class Message:
         '''
         The column on Message.line of the code where the a check raised this message.
         '''
-        if self.tree.column == 0:
-            return 1
+
         return self.tree.column
 
     @property
@@ -226,6 +224,7 @@ MESSAGES = {
     "I0001": "Semicolon not required",
     "I0002": "Empty scope",
     "I1003": "Debug modifier in use.",
+    "I1004": "Module call scope is defined implcitly rather than with braces",
     "I1001": "Overly complicated argument contains %s tokens.",
     "I1002": "File contains %s global variables.",
     "I2001": "Assert called without message. Consider adding a message.",

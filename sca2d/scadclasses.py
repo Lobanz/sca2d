@@ -6,6 +6,8 @@ information about certain objects parsed from the .scad file.
 from dataclasses import dataclass
 from lark import Tree, Token
 
+from sca2d import utilities
+
 class DummyTree():
     '''
     A dummy lark tree. Used for the message class when no tree is available.
@@ -23,16 +25,30 @@ class DummyTree():
     @property
     def line(self):
         '''
-        Line of the dummy tree is always zero
+        Line of the dummy tree is always one
         '''
-        return 0
+        return 1
 
     @property
     def column(self):
         '''
-        Column of the dummy tree is always zero
+        Column of the dummy tree is always one
         '''
-        return 0
+        return 1
+
+    @property
+    def end_line(self):
+        '''
+        The end line of the dummy tree is always one
+        '''
+        return 1
+
+    @property
+    def end_column(self):
+        '''
+        The end column of the dummy tree is always one
+        '''
+        return 1
 
 class DummyToken():
     '''
@@ -62,16 +78,30 @@ class DummyToken():
     @property
     def line(self):
         '''
-        Line of the dummy tree is always zero
+        Line of the dummy token is always one
         '''
-        return 0
+        return 1
 
     @property
     def column(self):
         '''
-        Column of the dummy tree is always zero
+        Column of the dummy token is always one
         '''
-        return 0
+        return 1
+
+    @property
+    def end_line(self):
+        '''
+        The end line of the dummy token is always one
+        '''
+        return 1
+
+    @property
+    def end_column(self):
+        '''
+        The end column of the dummy token is always one
+        '''
+        return 1
 
 #TODO: make a base class for all of these and make the __eq__ method safer!
 
@@ -152,6 +182,22 @@ class ModuleCall:
         if isinstance(other, str):
             return self.name == other
         return self.name == other.name
+
+    @property
+    def is_terminated_call(self):
+        '''Return boolean. True if call is terminated with ;'''
+        return self.scope is None
+
+    @property
+    def has_implicit_scope(self):
+        '''Return boolean. True if module call has an implicit
+        scope. i.e. has a scope not defined with braces.'''
+        if not self.is_terminated_call:
+            start = [self.scope.tree.line, self.scope.tree.column]
+            end = [self.scope.tree.end_line, self.scope.tree.end_column]
+            scope_text = self.scope.text_range(start, end)
+            return not scope_text.startswith('{')
+        return False
 
 @dataclass
 class FunctionCall:

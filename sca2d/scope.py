@@ -55,8 +55,17 @@ class ScopeContents:
         Returns the name of the file this outer scope represents.
         '''
         if self._parent is None:
-            return 'Unknown'
+            return None
         return self._parent.filename
+
+    @property
+    def file_contents(self):
+        '''
+        Returns the contents of the scad file.
+        '''
+        if self._parent is None:
+            return []
+        return self._parent.file_contents
 
     @property
     def tree(self):
@@ -85,6 +94,16 @@ class ScopeContents:
                 indent_txt + " " +
                 f"\n{indent_txt} ".join(self._printed_var_lists(indent, this_indent)) +
                 "\n"+ indent_txt + "}")
+
+    def text_range(self, start=None, end=None):
+        """
+        Return the text of the input file from the range specified
+        `start` and `end` should be two element lists contanting the starting
+        line and column (indexing from line 1 column 1). `start` can be set
+        to `None` to return from the start of the file. `end` can be set to
+        `None` to return to the end of the file.
+        """
+        return utilities.get_text_range(self.file_contents, start, end)
 
     def _printed_var_lists(self, indent=2, this_indent=0):
         """
@@ -232,7 +251,8 @@ class ScopeContents:
         self._defined_functions.append(function_def)
 
     def _parse_module_call(self, mod_call_tree):
-        name, args = self._parse_header(mod_call_tree.children[0])
+        module_header = mod_call_tree.children[0]
+        name, args = self._parse_header(module_header)
         n_kwargs, _ = self._parse_call_args(args)
         module_scope = mod_call_tree.children[1]
         if utilities.is_termination(module_scope):
@@ -452,6 +472,8 @@ class ScopeContents:
         for mod in self._used_modules:
             if mod not in all_mod_defs:
                 self._record_message("E2002", mod.tree, [mod.name])
+            if mod.has_implicit_scope:
+                self._record_message("I1004", mod.tree)
 
     def _check_func_use(self, all_func_defs, all_func_use):
         '''

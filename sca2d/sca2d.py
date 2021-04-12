@@ -60,7 +60,7 @@ class Analyser:
             #_parse_scope may return a Fatal message instead of a tree
             #return it to be handled later
             return tree
-        self._parsed_files[filename] = OuterScope(tree, filename)
+        self._parsed_files[filename] = OuterScope(tree, scad_code, filename)
         return self._parsed_files[filename]
 
     def _parse_code(self, scad_code, filename="INPUT_CODE"):
@@ -103,7 +103,7 @@ class Analyser:
         #set defaults before running
 
         tree = self._parse_code(scad_code)
-        scope = NonFileOuterScope(tree)
+        scope = NonFileOuterScope(tree, scad_code)
         return self.analyse_scope(scope, ignore_list=ignore_list)
 
 

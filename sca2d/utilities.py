@@ -6,6 +6,8 @@ import platform
 from lark.tree import Tree
 from sca2d.scadclasses import Variable
 
+#TODO split up utilities to avoid cyclic imports
+
 def is_empty_arg(tree):
     """
     Checks if an argument is empty. This is needed becuse
@@ -143,3 +145,33 @@ def locate_file(use_inc_statement):
             return library_file
     # If it cannot be found just return the original file.
     return required_file
+
+def get_text_range(text, start, end):
+    """
+    Returns the text in a given range. `start` and `end` should be
+    two element lists contanting the starting line and column (indexing from
+    line 1 column 1). `start` can be set to None to return from the start of
+    the file. `end` can be set to None to return to the end of the file
+    """
+    if isinstance(text, str):
+        text = text.split('\n')
+    if not isinstance(text, list):
+        raise TypeError('Text should be a string or a list of strings')
+    if start is None:
+        start_line = 0
+        start_col = 0
+    else:
+        start_line = start[0]-1
+        start_col = start[1]-1
+    if end is None:
+        end_line = None
+        end_col = None
+    else:
+        end_line = end[0]
+        end_col = end[1]-1
+    lines = text[start_line:end_line]
+    if len(lines) == 1:
+        return lines[0][start_col:end_col]
+    lines[0] = lines[0][start_col:]
+    lines[-1] = lines[-1][0:end_col]
+    return '\n'.join(lines)
