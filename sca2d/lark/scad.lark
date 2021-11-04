@@ -143,7 +143,8 @@ lc_let_expr: _let_header _expr_or_lcomp_expr
 c_stlye_for_assignment: "(" control_assignment_list ";" condition ";" control_assignment_list ")"
 lc_for_c_style: "for" c_stlye_for_assignment _expr_or_lcomp_expr
 
-list: "[" [_expr_or_lcomp_expr ("," _expr_or_lcomp_expr)*] "]"
+list: "[" [list_item ("," list_item)*] "]"
+list_item: _expr_or_lcomp_expr
 iterator: "[" _expr (":" _expr)~1..2 "]"
 
 //openscad doesn't really have attributes but they are allowing .x .y .z to index

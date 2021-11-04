@@ -200,6 +200,7 @@ MESSAGES = {
     "E0002": "Defining an non-keyword argument after a keyword argument.",
     "E0003": "Wrong number of input arguments for Built-In call: %s",
     "E0004": "Empty argument in function/module header.",
+    "E0005": "Empty item in list.",
     "E1001": "`use` or `include` can only be used in the outer scope.",
     "E2001": "Variable `%s` used but never defined.",
     "E2002": "Module `%s` used but never defined.",

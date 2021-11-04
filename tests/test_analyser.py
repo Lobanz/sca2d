@@ -93,3 +93,27 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 1)
             self.assertEqual(messages[0].code, "E2001")
+
+    def test_empty_arg_function_module(self):
+        '''Check let warns if internal scope doesn't use all assigned vars'''
+        snippets = ['cylinder(1,,2);',
+                    'cylinder(1,2,);',
+                    'echo(concat(1,2,,4));',
+                    'echo(concat(1,2,4,));']
+        for snippet in snippets:
+            success, messages = self.analyser.analyse_code(snippet)
+            print(messages)
+            self.assertEqual(success, 1)
+            self.assertEqual(len(messages), 1)
+            self.assertEqual(messages[0].code, "E0004")
+
+    def test_empty_item_list(self):
+        '''Check let warns if internal scope doesn't use all assigned vars'''
+        snippets = ['a = [1,,2];',
+                    'a = [1,2,];']
+        for snippet in snippets:
+            success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
+            print(messages)
+            self.assertEqual(success, 1)
+            self.assertEqual(len(messages), 1)
+            self.assertEqual(messages[0].code, "E0005")

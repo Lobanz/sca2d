@@ -29,7 +29,7 @@ def is_termination(tree_or_token):
         return False
     return tree_or_token.type == 'TERMINATION'
 
-def get_constituents_of_expr(expr):
+def get_constituents_of_expr(expr, record_message):
     """
     Returns a list of the variables used and functions called in the input
     expression. Two lists are returned. For variables the list is of
@@ -41,6 +41,12 @@ def get_constituents_of_expr(expr):
         return [], [expr], []
     if expr.data in ['let_expr', 'list_comp_expr', 'assert_func_expr']:
         return [], [], [expr]
+    list_item_trees = get_all_matching_subtrees(expr,
+                                                'list_item',
+                                                exclude_trees=excluded_trees)
+    for tree in list_item_trees:
+        if len(tree.children) == 0:
+            record_message('E0005', get_parent(tree, expr))
     var_tokens = get_all_matching_tokens(expr, 'VARIABLE', exclude_trees=excluded_trees)
     func_trees = get_all_matching_subtrees(expr , 'function_call', exclude_trees=excluded_trees)
     lc_trees = get_all_matching_subtrees(expr , 'list_comp_expr', include_nested=False, exclude_trees=excluded_trees)
@@ -50,14 +56,14 @@ def get_constituents_of_expr(expr):
     variables = [Variable(token) for token in var_tokens]
     return variables, func_trees, complex_expressions
 
-def parse_assignment(assign_tree):
+def parse_assignment(assign_tree, record_message):
     """
-    Spits and asignment (could be a kwarg or a control assignment)
-    into the assinged variable and the expression.
+    Split assignment (could be a kwarg or a control assignment)
+    into the assigned variable and the expression.
     """
     assigned_var = Variable(assign_tree.children[0])
     expr = assign_tree.children[1]
-    used_vars, used_functions, complex_expressions = get_constituents_of_expr(expr)
+    used_vars, used_functions, complex_expressions = get_constituents_of_expr(expr, record_message)
     return assigned_var, used_vars, used_functions, complex_expressions
 
 def get_all_matching_subtrees(tree, tree_name, include_nested=True, exclude_trees=None):
@@ -84,6 +90,19 @@ def get_all_matching_subtrees(tree, tree_name, include_nested=True, exclude_tree
                                                   include_nested=include_nested,
                                                   exclude_trees=exclude_trees)
     return subtrees
+
+def get_parent(tree_or_token, full_tree):
+    """
+    return the parent of the tree or token
+    """
+    for child in full_tree.children:
+        if child is tree_or_token:
+            return full_tree
+        if isinstance(child, Tree):
+            parent = get_parent(tree_or_token, child)
+            if parent is not None:
+                return parent
+    return None
 
 def get_all_matching_tokens(tree, token, exclude_trees=None):
     """

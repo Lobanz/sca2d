@@ -176,7 +176,7 @@ class ScopeContents:
                 self._record_message("U0001", child, [child.data])
 
     def _parse_assignment(self, assign_tree):
-        assigned_var, used_vars, func_calls, complex_expressions = utilities.parse_assignment(assign_tree)
+        assigned_var, used_vars, func_calls, complex_expressions = utilities.parse_assignment(assign_tree, self._record_message)
         self._assigned_vars.append(assigned_var)
         self._used_vars += used_vars
         self._parse_function_calls(func_calls)
@@ -274,7 +274,7 @@ class ScopeContents:
         control_assign_list = control_tree.children[0].children
         assigned_vars = []
         for assignment in  control_assign_list:
-            assigned_var, used_vars, func_calls, complex_expressions  = utilities.parse_assignment(assignment)
+            assigned_var, used_vars, func_calls, complex_expressions = utilities.parse_assignment(assignment, self._record_message)
             assigned_vars.append(assigned_var)
             self._used_vars += used_vars
             self._parse_function_calls(func_calls)
@@ -285,7 +285,7 @@ class ScopeContents:
 
     def _parse_if(self, control_tree):
         control_condition = control_tree.children[0]
-        var_list, func_calls, complex_expressions = utilities.get_constituents_of_expr(control_condition)
+        var_list, func_calls, complex_expressions = utilities.get_constituents_of_expr(control_condition, self._record_message)
         self._used_vars += var_list
         self._parse_function_calls(func_calls)
         self._parse_complex_exprs(complex_expressions)
@@ -324,7 +324,7 @@ class ScopeContents:
             for tree in arg_trees:
                 if len(tree.children) == 1:
                     args.append(tree.children[0])
-                elif len(tree.children) == 1:
+                elif len(tree.children) == 0:
                     self._record_message("E0004", header_tree)
                 else:
                     self._record_message("U0003", header_tree)
@@ -340,7 +340,7 @@ class ScopeContents:
         n_kwargs = 0
         for arg in args:
             if arg.data == 'kwarg':
-                assigned_var, used_vars, func_calls, complex_expressions  = utilities.parse_assignment(arg)
+                assigned_var, used_vars, func_calls, complex_expressions = utilities.parse_assignment(arg, self._record_message)
                 assigned_vars.append(assigned_var)
                 self._used_vars += used_vars
                 self._parse_function_calls(func_calls)
@@ -365,14 +365,14 @@ class ScopeContents:
         n_kwargs = 0
         for arg in args:
             if arg.data == 'kwarg':
-                assigned_var, used_vars, func_calls, complex_expressions  = utilities.parse_assignment(arg)
+                assigned_var, used_vars, func_calls, complex_expressions = utilities.parse_assignment(arg, self._record_message)
                 assigned_vars.append(assigned_var)
                 self._used_vars += used_vars
                 self._parse_function_calls(func_calls)
                 self._parse_complex_exprs(complex_expressions)
                 n_kwargs += 1
             else:
-                var_list, func_calls, complex_expressions = utilities.get_constituents_of_expr(arg)
+                var_list, func_calls, complex_expressions = utilities.get_constituents_of_expr(arg, self._record_message)
                 self._used_vars += var_list
                 self._parse_function_calls(func_calls)
                 self._parse_complex_exprs(complex_expressions)
@@ -520,7 +520,7 @@ class FunctionDefScope(ScopeContents):
         Overloading parse scope as the expected scope is a simply an expression
         '''
         function_expression = self._tree.children[0]
-        var_list, func_calls, complex_expressions = utilities.get_constituents_of_expr(function_expression)
+        var_list, func_calls, complex_expressions = utilities.get_constituents_of_expr(function_expression, self._record_message)
         self._used_vars += var_list
         self._parse_function_calls(func_calls)
         self._parse_complex_exprs(complex_expressions)
@@ -593,7 +593,7 @@ class ExprScope(ScopeContents):
     def _parse_expression(self, expr):
         """Parse an expression this may be the expression at the end of the scope or conditional
         such as in an if statement"""
-        var_list, func_calls, complex_expressions = utilities.get_constituents_of_expr(expr)
+        var_list, func_calls, complex_expressions = utilities.get_constituents_of_expr(expr, self._record_message)
         self._used_vars += var_list
         self._parse_function_calls(func_calls)
         self._parse_complex_exprs(complex_expressions)
