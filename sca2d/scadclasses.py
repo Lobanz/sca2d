@@ -11,53 +11,55 @@ from sca2d import utilities
 class DummyTree():
     '''
     A dummy lark tree. Used for the message class when no tree is available.
-    Returns zero for line or column. It is not subclassed from Tree
-    so it must be expected.
+    Returns one for line or column if not set. It is not subclassed from Tree
+    so it may not behave as expected.
     '''
 
-    def __init__(self, data=None):
+    def __init__(self, data=None, line=1, column=1):
         if data is None:
             self.data = 'Dummy'
         else:
             self.data = data
         self.children = []
+        self._line=line
+        self._column=column
 
     @property
     def line(self):
         '''
-        Line of the dummy tree is always one
+        Line number of the tree
         '''
-        return 1
+        return self._line
 
     @property
     def column(self):
         '''
-        Column of the dummy tree is always one
+        Column number of the tree
         '''
-        return 1
+        return self._column
 
     @property
     def end_line(self):
         '''
-        The end line of the dummy tree is always one
+        The end line number of the tree
         '''
-        return 1
+        return self._line
 
     @property
     def end_column(self):
         '''
-        The end column of the dummy tree is always one
+        The end column number of the tree
         '''
-        return 1
+        return self._column
 
 class DummyToken():
     '''
     A dummy lark token. Used for the message class when no tree is available.
-    Returns zero for line or column. It is not subclassed from Token
-    so it must be expected.
+    Returns one for line or column if not set. It is not subclassed from Token
+    so it may not behave as expected.
     '''
 
-    def __init__(self, type_name=None, value=None):
+    def __init__(self, type_name=None, value=None, line=1, column=1):
         if type_name is None:
             self._type_name = 'Dummy'
         else:
@@ -66,6 +68,8 @@ class DummyToken():
             self.value = 'Dummy'
         else:
             self.value = value
+        self._line=line
+        self._column=column
 
     @property
     def type(self):
@@ -74,34 +78,33 @@ class DummyToken():
         """
         return self._type_name
 
-
     @property
     def line(self):
         '''
-        Line of the dummy token is always one
+        Line number of the token
         '''
-        return 1
+        return self._line
 
     @property
     def column(self):
         '''
-        Column of the dummy token is always one
+        Column number of the token
         '''
-        return 1
+        return self._column
 
     @property
     def end_line(self):
         '''
-        The end line of the dummy token is always one
+        The end line number of the token
         '''
-        return 1
+        return self._line
 
     @property
     def end_column(self):
         '''
-        The end column of the dummy token is always one
+        The end column number of the token
         '''
-        return 1
+        return self._column
 
 #TODO: make a base class for all of these and make the __eq__ method safer!
 

@@ -35,8 +35,9 @@ class OuterScope(ScopeContents):
         self._filename = filename
         self._used_files = []
         self._included_files = []
+        self._scad_code = scad_code
         #process the scad code into self._file_contents (a list each line)
-        self._process_scad_code(scad_code)
+        self._process_scad_code()
         # This will begin parsing the tree for this file and all sub trees
         # See ScopeContents._parse_scope
         super().__init__(tree, None, top_level=True)
@@ -73,13 +74,34 @@ class OuterScope(ScopeContents):
         '''
         return copy(self._included_files)
 
-    def _process_scad_code(self, scad_code):
-        if scad_code is None:
+    def get_line_and_column(self, char_index):
+        """
+        Return the line and column number for the python index of a given
+        character
+        """
+        line = next(i for i, line_end in enumerate(self._line_endings) if  line_end > char_index) + 1
+        column = char_index - self._line_endings[line-2]
+        return line, column
+
+    def _process_scad_code(self):
+        if self._scad_code is None:
             self._file_contents = []
+            self._line_endings = []
         else:
+            self._line_endings = [i for i, char in enumerate(self._scad_code) if char == "\n"]
             # Python has already ensured that \n is used for newlines
             # on all platforms
-            self._file_contents = scad_code.split('\n')
+            self._file_contents = self._scad_code.split('\n')
+
+    def _check_trailing_whitespace(self):
+        #matches are either comments or trailing white spaces in code
+        #The first group is the trailing whitespace. This is empty for comments
+        matches = re.finditer(r'/\*(?:.|\n)*?\*/|//.*|( $)', self._scad_code, re.MULTILINE)
+        # Get only whitepace matches
+        matches = [match_obj for match_obj in matches if match_obj.group(1) is not None]
+        for match_obj in matches:
+            line, col = self.get_line_and_column(match_obj.start())
+            self._record_message("I0006", DummyTree(data='whitespace', line=line, column=col))
 
     def _printed_var_lists(self, indent=2, this_indent=0):
         def print_list(plist):
@@ -112,6 +134,7 @@ class OuterScope(ScopeContents):
         self._check_invalid_attributes()
         self._check_defintions(analyser)
         self._check_globals()
+        self._check_trailing_whitespace()
 
     def _check_globals(self):
         global_definitions = [var for var in self._assigned_vars if not var.is_special()]
