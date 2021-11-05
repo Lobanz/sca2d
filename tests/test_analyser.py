@@ -130,3 +130,21 @@ class AnalyserTestCase(unittest.TestCase):
             success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
+
+    def test_attributes(self):
+        '''Check let warns if internal scope doesn't use all assigned vars'''
+        snippets = ['a = [1,2,3];b=a.x;']
+        for snippet in snippets:
+            success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
+            self.assertEqual(success, 1)
+            self.assertEqual(len(messages), 0)
+
+    def test_invalid_attributes(self):
+        '''Check let warns if internal scope doesn't use all assigned vars'''
+        snippets = ['a = [1,2,3];b=a.d;']
+        for snippet in snippets:
+            success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
+            self.assertEqual(success, 1)
+            self.assertEqual(len(messages), 1)
+            self.assertEqual(messages[0].code, "E2004")
+

@@ -109,6 +109,7 @@ class OuterScope(ScopeContents):
         self._check_pointless_termination()
         self._check_pointless_scope()
         self._check_complicated_argument()
+        self._check_invalid_attributes()
         self._check_defintions(analyser)
         self._check_globals()
 
@@ -221,10 +222,9 @@ class OuterScope(ScopeContents):
     def _check_complicated_argument(self):
         subtrees = utilities.get_all_matching_subtrees(self._tree, 'arg')
         for tree in subtrees:
-            tokens = utilities.get_all_tokens(tree)
-            n_tokens = len(tokens)
-            if n_tokens>=8:
-                self._record_message("I1001", tree, [n_tokens])
+            complexity = utilities.estimate_complexity(tree)
+            if complexity>=8:
+                self._record_message("I1001", tree, [complexity])
 
     def _check_invalid_attributes(self):
         attrs = utilities.get_all_matching_tokens(self._tree, "ATTRIBUTE")

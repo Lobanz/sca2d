@@ -142,15 +142,19 @@ def get_all_matching_tokens(tree, token, exclude_trees=None):
                 tokens.append(child)
     return tokens
 
-def get_all_tokens(tree):
+def get_all_tokens(tree, exclude_trees=None):
     """
     Returns all tokens in a given lark Tree. Note that the tokens are the terminus or leaf
     of each branch of the tree, but not all trees terminate in tokens.
     """
+    if exclude_trees is not None:
+        if tree.data in exclude_trees:
+            return []
+
     tokens = []
     for child in tree.children:
         if isinstance(child, Tree):
-            tokens += get_all_tokens(child)
+            tokens += get_all_tokens(child, exclude_trees=exclude_trees)
         else:
             tokens.append(child)
     return tokens
@@ -213,3 +217,32 @@ def get_text_range(text, start, end):
     lines[0] = lines[0][start_col:]
     lines[-1] = lines[-1][0:end_col]
     return '\n'.join(lines)
+
+def estimate_complexity(tree):
+    """
+    Estimate the complexity of an expression. Each token (string, variable, function name, etc)
+    is counted as 1 point. Except in a list. A list is the complexity of its two most complex
+    elements, to stop simple lists being tagged as complex.
+    Improvements needed:
+    * List comprehensions score as too complex!
+    * Let statements all read at once (should analyse only the return statement)
+    """
+    tokens = get_all_tokens(tree, exclude_trees=['list', 'attribute'])
+    complexity = len(tokens)
+    list_trees = get_all_matching_subtrees(tree, 'list', include_self=True, include_nested=False)
+    for list_tree in list_trees:
+        item_complexities = []
+        list_item_trees = get_all_matching_subtrees(list_tree,
+                                                    'list_item',
+                                                    include_nested=False)
+        for list_item_tree in list_item_trees:
+            item_complexities.append(estimate_complexity(list_item_tree))
+        list_len = len(list_item_trees)
+        if list_len == 0:
+            complexity += 1
+        if list_len == 1:
+            complexity += item_complexities[0]
+        else:
+            item_complexities.sort(reverse=True)
+            complexity += item_complexities[0] + item_complexities[1]
+    return complexity
