@@ -87,7 +87,7 @@ class Analyser:
 
         if success and output_tree:
             if filename.endswith('.scad'):
-                out_file = filename[:-2]+'2d'
+                out_file = filename[:-1]+'2d'
             else:
                 out_file = filename+'.sca2d'
             with open(out_file, 'w') as file_obj:

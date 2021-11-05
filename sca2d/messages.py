@@ -228,6 +228,7 @@ MESSAGES = {
     "I0004": "Module call scope is defined implcitly rather than with braces",
     "I0005": "File contains %s global variables.",
     "I1001": "Overly complicated argument contains %s tokens.",
+    "I1002": "Overly complicated expression contains %s tokens.",
     "I2001": "Assert called without message. Consider adding a message.",
     "I3001": "Global: %s does not match upper case naming style.",
     "D0001": "Assign is depreciated. Use a regular assignment.",

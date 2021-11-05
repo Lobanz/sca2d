@@ -95,6 +95,8 @@ def get_all_matching_subtrees(tree,
 
     if include_self and tree.data == tree_name:
         subtrees = [tree]
+        if not include_nested:
+            return subtrees
     else:
         subtrees = []
     for child in tree.children:
@@ -223,26 +225,51 @@ def estimate_complexity(tree):
     Estimate the complexity of an expression. Each token (string, variable, function name, etc)
     is counted as 1 point. Except in a list. A list is the complexity of its two most complex
     elements, to stop simple lists being tagged as complex.
+    Note: this does not analyse the complexity of expressions inside a let statement. These expressions
+    should be analysed sepereately.
+
     Improvements needed:
-    * List comprehensions score as too complex!
-    * Let statements all read at once (should analyse only the return statement)
+    * List comprehensions are always assigned a complexity of 4. This needs to be improved.
+    * Function calls with lots of arguments increase complexity too much
+    * Ternaries especially when nested give very high complexity (but this is often unavoidable)
+
     """
-    tokens = get_all_tokens(tree, exclude_trees=['list', 'attribute'])
+    tokens = get_all_tokens(tree, exclude_trees=['list', 'attribute', 'let_expr', 'assert_func', 'list_comp_expr'])
     complexity = len(tokens)
-    list_trees = get_all_matching_subtrees(tree, 'list', include_self=True, include_nested=False)
+    list_trees = get_all_matching_subtrees(tree,
+                                           'list',
+                                           include_self=True,
+                                           include_nested=False,
+                                           exclude_trees=['let_expr', 'assert_func', 'list_comp_expr'])
     for list_tree in list_trees:
-        item_complexities = []
-        list_item_trees = get_all_matching_subtrees(list_tree,
-                                                    'list_item',
-                                                    include_nested=False)
-        for list_item_tree in list_item_trees:
-            item_complexities.append(estimate_complexity(list_item_tree))
-        list_len = len(list_item_trees)
-        if list_len == 0:
-            complexity += 1
-        if list_len == 1:
-            complexity += item_complexities[0]
-        else:
-            item_complexities.sort(reverse=True)
-            complexity += item_complexities[0] + item_complexities[1]
+        complexity += estimate_list_complexity(list_tree)
+    list_comp_trees = get_all_matching_subtrees(tree,
+                                                'list_comp_expr',
+                                                include_self=True,
+                                                include_nested=False,
+                                                exclude_trees=['list', 'let_expr', 'assert_func'])
+
+    complexity += 4 * len(list_comp_trees)
+    let_trees = get_all_matching_subtrees(tree, 'let_expr', include_self=True, include_nested=False)
+    for let_tree in let_trees:
+        # Only look at the return statment of the let
+        complexity += estimate_complexity(let_tree.children[1])
     return complexity
+
+def estimate_list_complexity(list_tree):
+    """
+    Return an estimate of the complexity of a list
+    """
+    item_complexities = []
+    list_item_trees = get_all_matching_subtrees(list_tree,
+                                                'list_item',
+                                                include_nested=False)
+    for list_item_tree in list_item_trees:
+        item_complexities.append(estimate_complexity(list_item_tree))
+    list_len = len(list_item_trees)
+    if list_len == 0:
+        return 1
+    if list_len == 1:
+        return item_complexities[0]
+    item_complexities.sort(reverse=True)
+    return item_complexities[0] + item_complexities[1]

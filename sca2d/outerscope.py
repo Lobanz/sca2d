@@ -108,7 +108,7 @@ class OuterScope(ScopeContents):
         """
         self._check_pointless_termination()
         self._check_pointless_scope()
-        self._check_complicated_argument()
+        self._check_complexity()
         self._check_invalid_attributes()
         self._check_defintions(analyser)
         self._check_globals()
@@ -219,12 +219,36 @@ class OuterScope(ScopeContents):
         for tree in subtrees:
             self._record_message("I0002", tree)
 
+    def _check_complexity(self):
+        self._check_complicated_argument()
+        self._check_complicated_assignment()
+
     def _check_complicated_argument(self):
-        subtrees = utilities.get_all_matching_subtrees(self._tree, 'arg')
-        for tree in subtrees:
+        #only check modules as functions are checked by _check_complicated_assignment
+        mod_head_trees = utilities.get_all_matching_subtrees(self._tree, 'module_header')
+        for mod_head_tree in mod_head_trees:
+            arg_trees = utilities.get_all_matching_subtrees(mod_head_tree, 'arg')
+            for arg_tree in arg_trees:
+                complexity = utilities.estimate_complexity(arg_tree)
+                if complexity>=8:
+                    self._record_message("I1001", arg_tree, [complexity])
+
+    def _check_complicated_assignment(self):
+        var_assign_trees = utilities.get_all_matching_subtrees(self._tree,
+                                                               'variable_assignment',
+                                                               include_nested=False)
+        var_assign_trees += utilities.get_all_matching_subtrees(self._tree,
+                                                                'control_assignment',
+                                                                include_nested=False)
+        func_scope_trees = utilities.get_all_matching_subtrees(self._tree,
+                                                               'function_scope',
+                                                               include_nested=False)
+        expr_trees = [tree.children[1] for tree in var_assign_trees]
+        expr_trees += [tree.children[0] for tree in func_scope_trees]
+        for tree in expr_trees:
             complexity = utilities.estimate_complexity(tree)
-            if complexity>=8:
-                self._record_message("I1001", tree, [complexity])
+            if complexity>=10:
+                self._record_message("I1002", tree, [complexity])
 
     def _check_invalid_attributes(self):
         attrs = utilities.get_all_matching_tokens(self._tree, "ATTRIBUTE")
