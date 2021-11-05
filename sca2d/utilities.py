@@ -29,6 +29,19 @@ def is_termination(tree_or_token):
         return False
     return tree_or_token.type == 'TERMINATION'
 
+def check_lists(list_trees, record_message):
+    """
+    Iterate over all lists checking for empty items
+    """
+    for list_tree in list_trees:
+        list_item_trees = get_all_matching_subtrees(list_tree,
+                                                    'list_item',
+                                                    include_nested=False)
+        #Don't check last item in list. This allows empty lists and trailing commas
+        for list_item_tree in list_item_trees[:-1]:
+            if len(list_item_tree.children) == 0:
+                record_message('E0005', list_tree)
+
 def get_constituents_of_expr(expr, record_message):
     """
     Returns a list of the variables used and functions called in the input
@@ -41,12 +54,11 @@ def get_constituents_of_expr(expr, record_message):
         return [], [expr], []
     if expr.data in ['let_expr', 'list_comp_expr', 'assert_func_expr']:
         return [], [], [expr]
-    list_item_trees = get_all_matching_subtrees(expr,
-                                                'list_item',
-                                                exclude_trees=excluded_trees)
-    for tree in list_item_trees:
-        if len(tree.children) == 0:
-            record_message('E0005', get_parent(tree, expr))
+    list_trees = get_all_matching_subtrees(expr,
+                                           'list',
+                                           include_self=True,
+                                           exclude_trees=excluded_trees)
+    check_lists(list_trees, record_message)
     var_tokens = get_all_matching_tokens(expr, 'VARIABLE', exclude_trees=excluded_trees)
     func_trees = get_all_matching_subtrees(expr , 'function_call', exclude_trees=excluded_trees)
     lc_trees = get_all_matching_subtrees(expr , 'list_comp_expr', include_nested=False, exclude_trees=excluded_trees)
@@ -66,7 +78,11 @@ def parse_assignment(assign_tree, record_message):
     used_vars, used_functions, complex_expressions = get_constituents_of_expr(expr, record_message)
     return assigned_var, used_vars, used_functions, complex_expressions
 
-def get_all_matching_subtrees(tree, tree_name, include_nested=True, exclude_trees=None):
+def get_all_matching_subtrees(tree,
+                              tree_name,
+                              include_self=False,
+                              include_nested=True,
+                              exclude_trees=None):
     """
     Returns a list of all matching subtrees in the order they appear in the
     code. Trees match if Tree.data (i.e. the rule name in the .lark definion)
@@ -77,7 +93,10 @@ def get_all_matching_subtrees(tree, tree_name, include_nested=True, exclude_tree
         if tree.data in exclude_trees:
             return []
 
-    subtrees = []
+    if include_self and tree.data == tree_name:
+        subtrees = [tree]
+    else:
+        subtrees = []
     for child in tree.children:
         if isinstance(child, Tree):
             if child.data == tree_name:
