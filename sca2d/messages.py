@@ -210,6 +210,8 @@ MESSAGES = {
               " this is a bug in SCA2D please report it to us."),
     "E3002": "Cannot open file `%s`.\n[%s]",
     "E3003": "Cannot include %s as the include definitions form a loop.\n [%s]",
+    "W1001": "Used library `%s` is not needed.",
+    "W1002": "Included library `%s` is not needed.",
     "W2001": "Variable `%s` overwritten within scope.",
     "W2002": "Overwriting `%s` variable from a lower scope.",
     "W2003": "Module `%s` multiply defined within scope.",

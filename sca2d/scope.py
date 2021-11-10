@@ -468,6 +468,7 @@ class ScopeContents:
         '''
         for mod in self._defined_modules:
             if mod not in all_mod_use:
+                #Note this message will be disabled in outer scopes
                 self._record_message("W2008", mod.tree, [mod.name])
         for mod in self._used_modules:
             if mod not in all_mod_defs:

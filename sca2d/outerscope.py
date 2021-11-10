@@ -101,7 +101,7 @@ class OuterScope(ScopeContents):
         matches = [match_obj for match_obj in matches if match_obj.group(1) is not None]
         for match_obj in matches:
             line, col = self.get_line_and_column(match_obj.start())
-            self._record_message("I0006", DummyTree(data='whitespace', line=line, column=col))
+            self._record_message("I0006", DummyTree(data='whitespace', line=line, column=col+1))
 
     def _printed_var_lists(self, indent=2, this_indent=0):
         def print_list(plist):
@@ -155,8 +155,8 @@ class OuterScope(ScopeContents):
 
         #To get the definitions from use and included files we run the same import
         #as any other file including this file with an include statment. We just
-        # do not count the definitions from this file. Hence count_own being off.
-        defs_and_msgs = self.get_external_defintions(analyser, count_own=False)
+        # do not count the definitions from this file.
+        defs_and_msgs = self.get_external_defintions(analyser, root_file=True)
         all_def_var += defs_and_msgs[0]
         all_def_mod += defs_and_msgs[1]
         all_def_func += defs_and_msgs[2]
@@ -165,12 +165,49 @@ class OuterScope(ScopeContents):
             self.messages.append(message)
 
         self._check_duplicate_external_defs(all_def_var, all_def_mod, all_def_func)
-        self.propogate_defs_and_use(all_def_var, all_def_mod, all_def_func)
+        all_uses = self.propogate_defs_and_use(all_def_var, all_def_mod, all_def_func)
+        self._check_if_external_files_needed(analyser, defs_and_msgs[:3], all_uses)
+
+    def _check_if_external_files_needed(self, analyser, all_defs, all_uses):
+
+        for used_file in self._used_files:
+            used_scope = analyser.get_scope_from_file(used_file)
+            if not self._is_file_needed(used_scope, all_defs, all_uses, file_included=False):
+                self._record_message("W1001", used_file.tree, [used_file.filename])
+        for included_file in self._included_files:
+            included_scope = analyser.get_scope_from_file(included_file)
+            if not self._is_file_needed(included_scope, all_defs, all_uses, file_included=True):
+                self._record_message("W1002", included_file.tree, [included_file.filename])
+
+    def _is_file_needed(self, file_scope, all_defs, all_uses, file_included):
+        all_def_var, all_def_mod, all_def_func = all_defs
+        all_var_use, all_mod_use, all_func_use = all_uses
+
+        file_needed = False
+
+        for mod in all_def_mod:
+            if mod.included_by is file_scope:
+                if mod in all_mod_use:
+                    file_needed = True
+                    continue
+        if not file_needed:
+            for func in all_def_func:
+                if func.included_by is file_scope:
+                    if func in all_func_use:
+                        file_needed = True
+                        continue
+        if file_included and not file_needed:
+            for var in all_def_var:
+                if var.included_by is file_scope:
+                    if var in all_var_use:
+                        file_needed = True
+                        continue
+        return file_needed
 
     def get_external_defintions(self,
                                 analyser,
                                 breadcrumbs=None,
-                                count_own=True,
+                                root_file=False,
                                 inc_only=False):
         """
         The definitions passed onto a file that when this file is included with and
@@ -186,7 +223,7 @@ class OuterScope(ScopeContents):
         all_def_func = []
         #The message raised when getting external definitions
         all_msgs = []
-        if count_own:
+        if not root_file:
             all_def_var += self._assigned_vars
             all_def_mod += self._defined_modules
             all_def_func += self._defined_functions
@@ -208,6 +245,10 @@ class OuterScope(ScopeContents):
         all_def_mod += defs[1]
         all_def_func += defs[2]
         all_msgs += defs[3]
+
+        if not root_file:
+            for item in all_def_mod+all_def_func+all_def_var:
+                item.included_by=self
 
         return all_def_var, all_def_mod, all_def_func, all_msgs
 

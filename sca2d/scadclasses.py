@@ -121,6 +121,7 @@ class ModuleDef:
     n_kwargs: int
     tree: Tree
     scope: object
+    included_by: Tree = None
 
     def __str__(self):
         return self.name
@@ -147,6 +148,7 @@ class FunctionDef:
     n_kwargs: int
     tree: Tree
     scope: object
+    included_by: Tree = None
 
     def __str__(self):
         return self.name
@@ -245,6 +247,7 @@ class Variable:
                             ' Expecting a Tree or Token.')
         self.name = token.value
         self.token = token
+        self.included_by = None
 
     def __str__(self):
         return self.name
