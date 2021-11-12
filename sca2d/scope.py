@@ -474,7 +474,7 @@ class ScopeContents:
             if mod not in all_mod_defs:
                 self._record_message("E2002", mod.tree, [mod.name])
             if mod.has_implicit_scope:
-                self._record_message("I1004", mod.tree)
+                self._record_message("I0004", mod.tree)
 
     def _check_func_use(self, all_func_defs, all_func_use):
         '''
