@@ -63,7 +63,7 @@ class AnalyserTestCase(unittest.TestCase):
                     'echo([for (i = [1,2]) let(j = i*2) j*i ]);']
 
         for snippet in snippets:
-            success, messages = self.analyser.analyse_code(snippet, ignore_list=['I1001', 'I3001'])
+            success, messages = self.analyser.analyse_code(snippet, ignore_list=['I1001', 'I1002', 'I3001'])
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
 
@@ -71,7 +71,7 @@ class AnalyserTestCase(unittest.TestCase):
         '''Test function definitions work correctly'''
         snippets = ['function A() = let(a = [1,1],b = [for (i=a) i]) b;echo(A());']
         for snippet in snippets:
-            success, messages = self.analyser.analyse_code(snippet, ignore_list=['I1001'])
+            success, messages = self.analyser.analyse_code(snippet, ignore_list=['I1001', 'I1002'])
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
 
