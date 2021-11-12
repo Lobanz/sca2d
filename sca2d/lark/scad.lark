@@ -16,7 +16,9 @@ _defintion: (module_def|function_def)
 module_def: "module" _module
 
 function_def: "function" function_header "=" function_scope TERMINATION
+function_literal: "function" function_literal_header function_scope
 function_call: function_header
+function_literal_header: "(" _arglist")"
 function_header: _call_header
 function_scope: _expr
 
@@ -59,6 +61,7 @@ _meta_element: _element
              | element_attribute
 
 _atomic_expr: _meta_element
+            | function_literal
             | let_expr
             | signed_expr
             | not_expr

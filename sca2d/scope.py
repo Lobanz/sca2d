@@ -191,9 +191,11 @@ class ScopeContents:
         self._internal_scopes.append(scope)
 
     def _parse_complex_exprs(self, exprs):
+        #TODO: function literal
         let_exprs = []
         list_comps = []
         assert_exprs = []
+        function_literals = []
         for expr in exprs:
             if expr.data == 'let_expr':
                 let_exprs.append(expr)
@@ -201,11 +203,14 @@ class ScopeContents:
                 list_comps.append(expr)
             elif expr.data == 'assert_func_expr':
                 assert_exprs.append(expr)
+            elif expr.data == 'function_literal':
+                function_literals.append(expr)
             else:
                 self._record_message("U0002", expr, [expr.data])
         self._parse_let_exprs(let_exprs)
         self._parse_list_comps(list_comps)
         self._parse_assert_exprs(assert_exprs)
+        self._parse_function_literals(function_literals)
 
     def _parse_let_exprs(self, let_exprs):
         for let_expr in let_exprs:
@@ -221,6 +226,19 @@ class ScopeContents:
         for assert_expr in assert_exprs:
             scope = AssertExprScope(assert_expr, self)
             self._internal_scopes.append(scope)
+
+    def _parse_function_literals(self, function_literals):
+        for function_literal in function_literals:
+            _, args = self._parse_header(function_literal.children[0], no_name=True)
+            _, func_vars = self._parse_def_args(args)
+            function_scope = function_literal.children[1]
+            if utilities.is_termination(function_scope):
+                scope = None
+            else:
+                scope = FunctionDefScope(function_scope,
+                                         parent=self,
+                                         preassigned_vars=func_vars)
+                self._internal_scopes.append(scope)
 
     def _parse_module_definition(self, mod_def_tree):
         name, args = self._parse_header(mod_def_tree.children[0])
@@ -238,14 +256,14 @@ class ScopeContents:
 
     def _parse_function_definition(self, func_def_tree):
         name, args = self._parse_header(func_def_tree.children[0])
-        n_kwargs, module_vars = self._parse_def_args(args)
+        n_kwargs, func_vars = self._parse_def_args(args)
         function_scope = func_def_tree.children[1]
         if utilities.is_termination(function_scope):
             scope = None
         else:
             scope = FunctionDefScope(function_scope,
                                      parent=self,
-                                     preassigned_vars=module_vars)
+                                     preassigned_vars=func_vars)
             self._internal_scopes.append(scope)
         function_def = FunctionDef(name, len(args), n_kwargs, func_def_tree, scope)
         self._defined_functions.append(function_def)
@@ -309,14 +327,18 @@ class ScopeContents:
                                  preassigned_vars=preassigned_vars )
             self._internal_scopes.append(scope)
 
-    def _parse_header(self, header_tree):
+    def _parse_header(self, header_tree, no_name=False):
         """
         This is used to parse the function header for both
         definitions and calls, the argment lists are returned and
         passd to either parse_def_args or parse_call_args
         """
-        name = header_tree.children[0].children[0].value
-        arg_trees = header_tree.children[1:]
+        if no_name:
+            name = None
+            arg_trees = header_tree.children
+        else:
+            name = header_tree.children[0].children[0].value
+            arg_trees = header_tree.children[1:]
         if utilities.is_empty_arg(arg_trees[0]):
             args = []
         else:
@@ -409,9 +431,9 @@ class ScopeContents:
             all_mod_use += mod_use
             all_func_use += func_use
 
-        self._check_var_use(all_var_defs, all_var_use)
+        self._check_var_use(all_var_defs, all_var_use, all_func_use)
         self._check_mod_use(all_mod_defs, all_mod_use)
-        self._check_func_use(all_func_defs, all_func_use)
+        self._check_func_use(all_func_defs, all_func_use, all_var_defs)
 
         return all_var_use, all_mod_use, all_func_use
 
@@ -446,7 +468,7 @@ class ScopeContents:
             elif definition in func_defs:
                 self._record_message("W2006", definition.tree, [definition.name])
 
-    def _check_var_use(self, all_var_defs, all_var_use):
+    def _check_var_use(self, all_var_defs, all_var_use, all_func_use):
         '''
         Check if variables defined in this scope is used. Also check all variables used
         in this scope are defined. Only check variables used or defined directly in this
@@ -454,8 +476,9 @@ class ScopeContents:
         '''
         for var in self._assigned_vars:
             if var not in all_var_use:
-                if not var.is_special():
-                    self._record_message("W2007", var.tree, [var.name])
+                if var not in all_func_use:
+                    if not var.is_special():
+                        self._record_message("W2007", var.tree, [var.name])
         for var in self._used_vars:
             if var not in all_var_defs:
                 self._record_message("E2001", var.tree, [var.name])
@@ -476,7 +499,7 @@ class ScopeContents:
             if mod.has_implicit_scope:
                 self._record_message("I0004", mod.tree)
 
-    def _check_func_use(self, all_func_defs, all_func_use):
+    def _check_func_use(self, all_func_defs, all_func_use, all_var_defs):
         '''
         Check if functions defined in this scope is used. Also check all functions used
         in this scope are defined. Only check functions used or defined directly in this
@@ -487,7 +510,8 @@ class ScopeContents:
                 self._record_message("W2009", func.tree, [func.name])
         for func in self._used_functions:
             if func not in all_func_defs:
-                self._record_message("E2003", func.tree, [func.name])
+                if func not in all_var_defs:
+                    self._record_message("E2003", func.tree, [func.name])
 
 
 class ModuleDefScope(ScopeContents):
@@ -553,7 +577,7 @@ class ControlScope(ScopeContents):
 
 class SequentialControlScope(ControlScope):
     '''
-    This is a child class of ScopeContents. It is used for `for` and `let` as ut allows
+    This is a child class of ScopeContents. It is used for `for` and `let` as it allows
     assignments to be used in later asignments as such it has to parse each assignment
     sequentially within the scope.
     '''

@@ -2,6 +2,7 @@
 This contains a number of useful functions used by other modules.
 """
 import os
+from copy import copy
 import platform
 from lark.tree import Tree
 from sca2d.scadclasses import Variable
@@ -49,10 +50,11 @@ def get_constituents_of_expr(expr, record_message):
     sca2d.scadclasses.Variable objects but for the function calls they are
     lark.tree.Tree as they will require further processing in the calling scope.
     """
-    excluded_trees = ['let_expr','echo_func', 'list_comp_expr', 'assert_func_expr']
+    complex_tree_types = ['let_expr', 'list_comp_expr', 'assert_func_expr', 'function_literal']
+    excluded_trees = complex_tree_types + ['echo_func']
     if expr.data == 'function_call':
         return [], [expr], []
-    if expr.data in ['let_expr', 'list_comp_expr', 'assert_func_expr']:
+    if expr.data in complex_tree_types:
         return [], [], [expr]
     list_trees = get_all_matching_subtrees(expr,
                                            'list',
@@ -64,7 +66,8 @@ def get_constituents_of_expr(expr, record_message):
     lc_trees = get_all_matching_subtrees(expr , 'list_comp_expr', include_nested=False, exclude_trees=excluded_trees)
     let_expr_trees = get_all_matching_subtrees(expr , 'let_expr', include_nested=False, exclude_trees=excluded_trees)
     assert_exprs = get_all_matching_subtrees(expr , 'assert_func_expr', include_nested=False, exclude_trees=excluded_trees)
-    complex_expressions = lc_trees + let_expr_trees + assert_exprs
+    function_literals = get_all_matching_subtrees(expr , 'function_literal', include_nested=False, exclude_trees=excluded_trees)
+    complex_expressions = lc_trees + let_expr_trees + assert_exprs + function_literals
     variables = [Variable(token) for token in var_tokens]
     return variables, func_trees, complex_expressions
 
@@ -231,23 +234,27 @@ def estimate_complexity(tree):
     Improvements needed:
     * List comprehensions are always assigned a complexity of 4. This needs to be improved.
     * Function calls with lots of arguments increase complexity too much
+    * Function literals are largely ignored
     * Ternaries especially when nested give very high complexity (but this is often unavoidable)
 
     """
-    tokens = get_all_tokens(tree, exclude_trees=['list', 'attribute', 'let_expr', 'assert_func', 'list_comp_expr'])
+    complex_expressions = ['list', 'let_expr', 'assert_func', 'list_comp_expr', 'function_literal']
+    tokens = get_all_tokens(tree, exclude_trees=complex_expressions + ['attribute'])
     complexity = len(tokens)
+    list_exclude = copy(complex_expressions).remove('list')
     list_trees = get_all_matching_subtrees(tree,
                                            'list',
                                            include_self=True,
                                            include_nested=False,
-                                           exclude_trees=['let_expr', 'assert_func', 'list_comp_expr'])
+                                           exclude_trees=list_exclude)
     for list_tree in list_trees:
         complexity += estimate_list_complexity(list_tree)
+    list_comp_exclude = copy(complex_expressions).remove('list_comp_expr')
     list_comp_trees = get_all_matching_subtrees(tree,
                                                 'list_comp_expr',
                                                 include_self=True,
                                                 include_nested=False,
-                                                exclude_trees=['list', 'let_expr', 'assert_func'])
+                                                exclude_trees=list_comp_exclude)
 
     complexity += 4 * len(list_comp_trees)
     let_trees = get_all_matching_subtrees(tree, 'let_expr', include_self=True, include_nested=False)
