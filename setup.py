@@ -1,7 +1,7 @@
 '''Setup for the module'''
 
 __author__ = 'Julian Stirling'
-__version__ = '0.1.0'
+__version__ = '0.1.1'
 
 import sys
 from os import path

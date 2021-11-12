@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.1
+
+* Fix parsing of let expression that returns a list
+* Fix excluding trees when calculating complexity
+
 ## v0.1.0
 
 * Warn for unneeded "use" and "include" statements
