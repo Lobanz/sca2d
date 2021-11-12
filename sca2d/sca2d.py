@@ -57,7 +57,7 @@ class Analyser:
             return Message(filename, "F0002", DummyTree())
         tree = self._parse_code(scad_code, filename)
         if isinstance(tree, Message):
-            #_parse_scope may return a Fatal message instead of a tree
+            #_parse_code may return a Fatal message instead of a tree
             #return it to be handled later
             return tree
         self._parsed_files[filename] = OuterScope(tree, scad_code, filename)
@@ -103,6 +103,10 @@ class Analyser:
         #set defaults before running
 
         tree = self._parse_code(scad_code)
+        if isinstance(tree, Message):
+            #_parse_code may return a Fatal message instead of a tree
+            # Return that the analysis failed
+            return False, [tree]
         scope = NonFileOuterScope(tree, scad_code)
         return self.analyse_scope(scope, ignore_list=ignore_list)
 

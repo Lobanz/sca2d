@@ -148,3 +148,16 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(len(messages), 1)
             self.assertEqual(messages[0].code, "E2004")
 
+    def test_function_literal(self):
+        '''Check that a function literal can be declared and used'''
+        snippet = 'double = function(x) x*2;echo(double(3));'
+        success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
+        self.assertEqual(success, 1)
+        self.assertEqual(len(messages), 0)
+
+    def test_caret_power(self):
+        '''Check that a ^ symbol can be used for power'''
+        snippet = 'echo(3^3);'
+        success, messages = self.analyser.analyse_code(snippet)
+        self.assertEqual(success, 1)
+        self.assertEqual(len(messages), 0)
