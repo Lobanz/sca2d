@@ -1,6 +1,17 @@
 # Changelog
 
+## v0.1.0
+
+* Warn for unneeded "use" and "include" statements
+* Implement OpenSCAD 2021 syntax (Function literals, caret symbol power)
+* Implement trailing whitespace checks
+* Warn for use of implicit module scopes
+* Find empty arguments or empty items in lists
+* Improved (but still poor) complexity metric
+* More self testing
+
 ## v0.0.8
+
 * Disable variable overwritten within scope warning for special variables (requires further thought)
 * Add gitlab code quality output
 
