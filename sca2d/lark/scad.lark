@@ -163,6 +163,7 @@ arithmetic_operator: "+"  -> plus
                    | "*"  -> multiply
                    | "/"  -> divide
                    | "%"  -> modulo
+                   | "^"  -> power
 
 relational_operator: "<"   -> less_than
                    | "<="  -> less_eq
