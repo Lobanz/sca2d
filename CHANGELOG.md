@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.2
+
+* Fix parser error on empty file
+* Fix errors when calculating whitespace postion at start or end of file
+
 ## v0.1.1
 
 * Fix parsing of let expression that returns a list

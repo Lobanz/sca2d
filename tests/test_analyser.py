@@ -11,6 +11,28 @@ class AnalyserTestCase(unittest.TestCase):
         '''On setup a ScadParser is setup up for all unit tests'''
         self.analyser = Analyser()
 
+    def test_warn_empty(self):
+        '''Check that a file with no scad code warns'''
+        snippets = ['',
+                    '    ',
+                    '/*This is only a comment*/']
+        for snippet in snippets:
+            success, messages = self.analyser.analyse_code(snippet, ignore_list=['I0006'])
+            self.assertEqual(success, 1)
+            self.assertEqual(len(messages), 1)
+            self.assertEqual(messages[0].code, "W1003")
+
+    def test_trailing_whitepace(self):
+        '''Check that for warnings from trailing white space'''
+        snippets = [' \na=1;',
+                    '\n\na=1; ',
+                    '\na=1;\n ']
+        for snippet in snippets:
+            success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
+            self.assertEqual(success, 1)
+            self.assertEqual(len(messages), 1)
+            self.assertEqual(messages[0].code, "I0006")
+
     def test_recursive_let_module_pass(self):
         '''Check that you can use one let definition in the
         next one'''

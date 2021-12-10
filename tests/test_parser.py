@@ -11,10 +11,19 @@ class ParserTestCase(unittest.TestCase):
         '''On setup a ScadParser is setup up for all unit tests'''
         self.parser = ScadParser()
 
+    def test_empty(self):
+        '''Tests an empty file'''
+        self.parser.parse('')
+
     def test_assignmnet(self):
         '''Tests simple assignment, currently only fails if there is a
         parse error'''
         self.parser.parse('a = 1 + 1 / 2;')
+
+    def test_empty_scope(self):
+        '''Tests simple assignment, currently only fails if there is a
+        parse error'''
+        self.parser.parse('a = 1 + 1 / 2;\n{}')
 
     def test_module_chain(self):
         '''Parse modules chained together in different ways.'''

@@ -1,5 +1,5 @@
 start: _code_block
-_code_block: _terminated_statement+
+_code_block: _terminated_statement*
 
 _terminated_statement: variable_assignment
                      | _use_inc_statement

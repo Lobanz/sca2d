@@ -212,6 +212,7 @@ MESSAGES = {
     "E3003": "Cannot include %s as the include definitions form a loop.\n [%s]",
     "W1001": "Used library `%s` is not needed.",
     "W1002": "Included library `%s` is not needed.",
+    "W1003": "File is empty!",
     "W2001": "Variable `%s` overwritten within scope.",
     "W2002": "Overwriting `%s` variable from a lower scope.",
     "W2003": "Module `%s` multiply defined within scope.",
