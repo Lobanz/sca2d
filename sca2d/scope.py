@@ -447,6 +447,10 @@ class ScopeContents:
         '''
         Check if variable overwritten in this scope
         '''
+        for definition in self._preassigned_vars:
+            if definition in var_defs:
+                self._record_message("W2002", definition.tree, [definition.name])
+
         for i, definition in enumerate(self._assigned_vars):
             if not definition.is_special():
                 if definition in self._assigned_vars[:i]:

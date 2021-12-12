@@ -117,7 +117,7 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(messages[0].code, "E2001")
 
     def test_empty_arg_function_module(self):
-        '''Check let warns if internal scope doesn't use all assigned vars'''
+        '''Check that warning is generated if there is an empty argument in a function call'''
         snippets = ['cylinder(1,,2);',
                     'cylinder(1,2,);',
                     'echo(concat(1,2,,4));',
@@ -129,7 +129,7 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(messages[0].code, "E0004")
 
     def test_empty_function_module(self):
-        '''Check let warns if internal scope doesn't use all assigned vars'''
+        '''Check that no argument in a function call is valid'''
         snippets = ['cube();']
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(snippet)
@@ -137,7 +137,7 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(len(messages), 0)
 
     def test_empty_item_list(self):
-        '''Check let warns if internal scope doesn't use all assigned vars'''
+        '''Check that an error us generated if a list has a missing item'''
         snippets = ['a = [1,,2];']
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
@@ -146,7 +146,7 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(messages[0].code, "E0005")
 
     def test_empty_list_and_trailing_comma(self):
-        '''Check let warns if internal scope doesn't use all assigned vars'''
+        '''Check that the missing item error is not generated for an empty list or trailing comma'''
         snippets = ['a = [];', 'a = [1,2,];']
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
@@ -154,7 +154,7 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(len(messages), 0)
 
     def test_attributes(self):
-        '''Check let warns if internal scope doesn't use all assigned vars'''
+        '''Check that using .x, .y or .z attributed do not cause errors to be thrown'''
         snippets = ['a = [1,2,3];b=a.x;']
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
@@ -162,7 +162,7 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(len(messages), 0)
 
     def test_invalid_attributes(self):
-        '''Check let warns if internal scope doesn't use all assigned vars'''
+        '''Check that an error is thrown for any attribute that is not .x .y or .z'''
         snippets = ['a = [1,2,3];b=a.d;']
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
@@ -183,3 +183,39 @@ class AnalyserTestCase(unittest.TestCase):
         success, messages = self.analyser.analyse_code(snippet)
         self.assertEqual(success, 1)
         self.assertEqual(len(messages), 0)
+
+    def test_redefine_variable_within_scope(self):
+        '''Check that a waring if thrown if variable is redefined within scope'''
+        snippet = 'a=1;a=2;'
+        success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
+        self.assertEqual(success, 1)
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(messages[0].code, "W2001")
+
+    def test_redefine_outer_variable_in_module_def(self):
+        '''Check that a warning if thrown if variable is redefined by a module defintion'''
+        snippets = ['foo=1; module bar(){foo=2;cube(foo);}',
+                    'foo=1; module bar(foo=2){cube(foo);}']
+        for snippet in snippets:
+            success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
+            self.assertEqual(success, 1)
+            self.assertEqual(len(messages), 1)
+            self.assertEqual(messages[0].code, "W2002")
+
+    def test_redefine_module_inputs_within_scope(self):
+        '''
+        Check that a warning is thrown if redefining inputs withing a module defintion
+        unless is keyword that defaults to undef
+        '''
+        snippets_with_code = [['module bar(foo){cube(foo);}', None],
+                              ['module bar(foo){foo=2;cube(foo);}', 'W2013'],
+                              ['module bar(foo=4){foo=2;cube(foo);}', 'W2014'],
+                              ['module bar(foo=undef){foo=2;cube(foo);}', None]]
+        for snippet, code in snippets_with_code:
+            success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
+            self.assertEqual(success, 1)
+            if code is None:
+                self.assertEqual(len(messages), 0)
+            else:
+                self.assertEqual(len(messages), 1)
+                self.assertEqual(messages[0].code, code)
