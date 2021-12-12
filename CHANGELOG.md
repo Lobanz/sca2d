@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.2.0
+
+* Envionment variable OPENSCADPATH is now checked when defining path for include/use
+* Comparison of called arguments to defined arguments
+* Allow redefinition of a keyword argument inside module definition scope, if default variable is undef
+* Greater testing
+* Fix bug when detecting pointless termination or pointless scope
+
 ## v0.1.2
 
 * Fix parser error on empty file

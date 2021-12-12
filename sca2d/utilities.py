@@ -71,6 +71,14 @@ def get_constituents_of_expr(expr, record_message):
     variables = [Variable(token) for token in var_tokens]
     return variables, func_trees, complex_expressions
 
+def is_kwarg_undef(kwarg):
+    """
+    For keyword definition return true if is set as =undef
+    """
+    expr = kwarg.children[1]
+    return expr.data=='undef'
+
+
 def parse_assignment(assign_tree, record_message):
     """
     Split assignment (could be a kwarg or a control assignment)
