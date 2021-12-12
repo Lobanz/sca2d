@@ -166,7 +166,7 @@ def get_all_tokens(tree, exclude_trees=None):
 
 def library_path():
     """
-    Returns the openscad librarypath
+    Return the openscad librarypath
     """
     if platform.system() == 'Windows':
         return [r"C:\My Documents\OpenSCAD\libraries"]
@@ -174,9 +174,18 @@ def library_path():
         return ["/Documents/OpenSCAD/libraries"]
     return ["~/.local/share/OpenSCAD/libraries", "/usr/share/openscad/libraries"]
 
+def openscadpath():
+    """
+    Return the paths defined in the os encironment variable OPENSCADPATH
+    """
+    path_var = os.environ.get('OPENSCADPATH', None)
+    if path_var is None:
+        return []
+    return path_var.split(os.pathsep)
+
 def locate_file(use_inc_statement):
     """
-    This function locates the used/included files.
+    Locate the used/included file from the input use/include statment.
     """
     required_file = use_inc_statement.filename
     calling_file = use_inc_statement.calling_file
@@ -186,7 +195,7 @@ def locate_file(use_inc_statement):
     local_file =  os.path.normpath(os.path.join(call_dir, required_file))
     if os.path.exists(local_file):
         return local_file
-    for lib_dir in library_path():
+    for lib_dir in library_path()+openscadpath():
         library_file =  os.path.normpath(os.path.join(lib_dir, required_file))
         if os.path.exists(library_file):
             return library_file
