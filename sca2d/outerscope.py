@@ -404,9 +404,9 @@ class BuiltInScope(OuterScope):
     def _set_built_in_mods(self):
         for scad_mod in SCAD_MODS:
             tree = DummyTree()
-            module = ModuleDef(name=scad_mod,
-                               n_args=0,
-                               n_kwargs=0,
+            module = ModuleDef(name=scad_mod[0],
+                               n_args=scad_mod[1],
+                               n_kwargs=scad_mod[2],
                                tree=tree,
                                scope=self)
             self._defined_modules.append(module)
@@ -414,9 +414,9 @@ class BuiltInScope(OuterScope):
     def _set_built_in_funcs(self):
         for scad_func in SCAD_FUNCS:
             tree = DummyTree()
-            function = FunctionDef(name=scad_func,
-                                   n_args=0,
-                                   n_kwargs=0,
+            function = FunctionDef(name=scad_func[0],
+                                   n_args=scad_func[1],
+                                   n_kwargs=scad_func[2],
                                    tree=tree,
                                    scope=self)
             self._defined_functions.append(function)

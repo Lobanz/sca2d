@@ -373,6 +373,8 @@ class ScopeContents:
                 assigned_vars.append(Variable(arg.children[0]))
                 if n_kwargs>0:
                     self._record_message("E0002", arg)
+                    #Treat this argument as a keyword argument
+                    n_kwargs += 1
             else:
                 self._record_message("E0001", arg)
         return n_kwargs, assigned_vars
