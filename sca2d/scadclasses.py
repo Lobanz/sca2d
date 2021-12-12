@@ -6,8 +6,6 @@ information about certain objects parsed from the .scad file.
 from dataclasses import dataclass
 from lark import Tree, Token
 
-from sca2d import utilities
-
 class DummyTree():
     '''
     A dummy lark tree. Used for the message class when no tree is available.
@@ -248,6 +246,8 @@ class Variable:
         self.name = token.value
         self.token = token
         self.included_by = None
+        self.is_kwarg = False
+        self.default_is_undef = False
 
     def __str__(self):
         return self.name

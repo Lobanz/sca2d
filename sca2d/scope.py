@@ -21,10 +21,11 @@ class ScopeContents:
         if not top_level:
             if not isinstance(parent, ScopeContents):
                 raise ValueError("Non top-level scopes require a parent scope.")
+        self._assigned_vars = []
         if preassigned_vars is None:
-            self._assigned_vars = []
+            self._preassigned_vars = []
         else:
-            self._assigned_vars = preassigned_vars
+            self._preassigned_vars = preassigned_vars
         self._used_vars = []
         self._tree = tree
         self._defined_modules = []
@@ -122,13 +123,14 @@ class ScopeContents:
                     ',\n'.join([scope.pretty(indent, indent+this_indent) for scope in scopes]) +
                     '\n'+ indent_txt + ' ]')
 
-        var_lists= [f"assigned_vars: {print_list(self._assigned_vars)}",
-                    f"used_vars: {print_list(self._used_vars)}",
-                    f"defined_modules: {print_list(self._defined_modules)}",
-                    f"used_modules: {print_list(self._used_modules)}",
-                    f"defined_functions: {print_list(self._defined_functions)}",
-                    f"used_functions: {print_list(self._used_functions)}",
-                    f"scopes: {print_scope_list(self._internal_scopes)}"]
+        var_lists = [f"preassigned_vars: {print_list(self._preassigned_vars)}",
+                     f"assigned_vars: {print_list(self._assigned_vars)}",
+                     f"used_vars: {print_list(self._used_vars)}",
+                     f"defined_modules: {print_list(self._defined_modules)}",
+                     f"used_modules: {print_list(self._used_modules)}",
+                     f"defined_functions: {print_list(self._defined_functions)}",
+                     f"used_functions: {print_list(self._used_functions)}",
+                     f"scopes: {print_scope_list(self._internal_scopes)}"]
         return var_lists
 
     def _record_message(self, code, tree, args=None):
@@ -191,7 +193,6 @@ class ScopeContents:
         self._internal_scopes.append(scope)
 
     def _parse_complex_exprs(self, exprs):
-        #TODO: function literal
         let_exprs = []
         list_comps = []
         assert_exprs = []
@@ -363,6 +364,8 @@ class ScopeContents:
         for arg in args:
             if arg.data == 'kwarg':
                 assigned_var, used_vars, func_calls, complex_expressions = utilities.parse_assignment(arg, self._record_message)
+                assigned_var.is_kwarg = True
+                assigned_var.default_is_undef = utilities.is_kwarg_undef(arg)
                 assigned_vars.append(assigned_var)
                 self._used_vars += used_vars
                 self._parse_function_calls(func_calls)
@@ -390,6 +393,7 @@ class ScopeContents:
         for arg in args:
             if arg.data == 'kwarg':
                 assigned_var, used_vars, func_calls, complex_expressions = utilities.parse_assignment(arg, self._record_message)
+                assigned_var.is_kwarg = True
                 assigned_vars.append(assigned_var)
                 self._used_vars += used_vars
                 self._parse_function_calls(func_calls)
@@ -417,7 +421,7 @@ class ScopeContents:
         self._check_overwrite_mod(mod_defs)
         self._check_overwrite_func(func_defs)
 
-        all_var_defs = var_defs + self._assigned_vars
+        all_var_defs = var_defs + self._preassigned_vars + self._assigned_vars
         all_mod_defs = mod_defs + self._defined_modules
         all_func_defs = func_defs + self._defined_functions
         all_var_use = copy(self._used_vars)
@@ -449,6 +453,13 @@ class ScopeContents:
                     self._record_message("W2001", definition.tree, [definition.name])
                 elif definition in var_defs:
                     self._record_message("W2002", definition.tree, [definition.name])
+                elif definition in self._preassigned_vars:
+                    variable = self._preassigned_vars[self._preassigned_vars.index(definition)]
+                    if not variable.is_kwarg:
+                        self._record_message("W2013", definition.tree, [definition.name])
+                    elif not variable.default_is_undef:
+                        self._record_message("W2014", definition.tree, [definition.name])
+                    #TODO check position of overwrite if kwarg is undef
 
     def _check_overwrite_mod(self, mod_defs):
         '''
@@ -476,7 +487,7 @@ class ScopeContents:
         in this scope are defined. Only check variables used or defined directly in this
         scope as others will be picked up in the scope they are used/defined in.
         '''
-        for var in self._assigned_vars:
+        for var in self._preassigned_vars + self._assigned_vars:
             if var not in all_var_use:
                 if var not in all_func_use:
                     if not var.is_special():
