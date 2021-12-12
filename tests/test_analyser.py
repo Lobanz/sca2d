@@ -219,3 +219,60 @@ class AnalyserTestCase(unittest.TestCase):
             else:
                 self.assertEqual(len(messages), 1)
                 self.assertEqual(messages[0].code, code)
+
+    def _base_test_module_call_arguments(self, module_def_code, calls_with_codes):
+        for call, codes in calls_with_codes:
+            snippet = module_def_code+call
+            success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
+            self.assertEqual(success, 1)
+            self.assertEqual(len(messages), len(codes))
+            message_codes = [msg.code for msg in messages]
+            for code in codes:
+                self.assertIn (code, message_codes)
+
+    def test_module_call_arguments1(self):
+        '''
+        Check that a warning is thrown if redefining inputs withing a module defintion
+        unless is keyword that defaults to undef
+        '''
+        module_def_code = 'module bar(foo=2){cube(foo);}'
+
+        calls_with_codes = [['bar();', []],
+                            ['bar(22);', []],
+                            ['bar(foo=22);', []],
+                            ['bar(22, 44);', ['W3001']],
+                            ['bar(boo=22);', ['W3003']]]
+
+        self._base_test_module_call_arguments(module_def_code, calls_with_codes)
+
+    def test_module_call_arguments2(self):
+        '''
+        Check that a warning is thrown if redefining inputs withing a module defintion
+        unless is keyword that defaults to undef
+        '''
+        module_def_code = 'module bar(foo){cube(foo);}'
+
+        calls_with_codes = [['bar();', ['W3002']],
+                            ['bar(22);', []],
+                            ['bar(foo=22);', []],
+                            ['bar(22, 44);', ['W3001']],
+                            ['bar(boo=22);', ['W3003', 'W3004']]]
+
+        self._base_test_module_call_arguments(module_def_code, calls_with_codes)
+
+    def test_module_call_arguments3(self):
+        '''
+        Check that a warning is thrown if redefining inputs withing a module defintion
+        unless is keyword that defaults to undef
+        '''
+        module_def_code = 'module bar(foo, foo2=1){cube([foo, foo, foo2]);}'
+
+        calls_with_codes = [['bar();', ['W3002']],
+                            ['bar(22);', []],
+                            ['bar(foo=22);', []],
+                            ['bar(22, 44);', []],
+                            ['bar(boo=22);', ['W3003', 'W3004']],
+                            ['bar(foo2=22);', ['W3004']],
+                            ['bar(17, foo=22);', ['W3005']]]
+
+        self._base_test_module_call_arguments(module_def_code, calls_with_codes)

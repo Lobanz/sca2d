@@ -8,7 +8,7 @@ be found in outerscope.py.
 '''
 from copy import copy
 from sca2d import utilities
-from sca2d.scadclasses import Variable, ModuleDef, FunctionDef, ModuleCall, FunctionCall
+from sca2d.scadclasses import Variable, ModuleDef, FunctionDef, ModuleCall, FunctionCall, UnnamedArgument
 from sca2d.messages import Message
 
 class ScopeContents:
@@ -174,6 +174,9 @@ class ScopeContents:
             elif child.data == "modified_flow_or_mod_call":
                 self._record_message("I1003", child)
                 self._parse_scope(child)
+            elif child.data in ["pointless_termination", "poinless_scope"]:
+                # These are handled by the outer scope
+                pass
             else:
                 self._record_message("U0001", child, [child.data])
 
@@ -231,7 +234,7 @@ class ScopeContents:
     def _parse_function_literals(self, function_literals):
         for function_literal in function_literals:
             _, args = self._parse_header(function_literal.children[0], no_name=True)
-            _, func_vars = self._parse_def_args(args)
+            func_vars = self._parse_def_args(args)
             function_scope = function_literal.children[1]
             if utilities.is_termination(function_scope):
                 scope = None
@@ -243,7 +246,7 @@ class ScopeContents:
 
     def _parse_module_definition(self, mod_def_tree):
         name, args = self._parse_header(mod_def_tree.children[0])
-        n_kwargs, module_vars = self._parse_def_args(args)
+        module_vars = self._parse_def_args(args)
         module_scope = mod_def_tree.children[1]
         if utilities.is_termination(module_scope):
             scope = None
@@ -252,12 +255,12 @@ class ScopeContents:
                                    parent=self,
                                    preassigned_vars=module_vars)
             self._internal_scopes.append(scope)
-        module_def = ModuleDef(name, len(args), n_kwargs, mod_def_tree, scope)
+        module_def = ModuleDef(name, module_vars, mod_def_tree, scope)
         self._defined_modules.append(module_def)
 
     def _parse_function_definition(self, func_def_tree):
         name, args = self._parse_header(func_def_tree.children[0])
-        n_kwargs, func_vars = self._parse_def_args(args)
+        func_vars = self._parse_def_args(args)
         function_scope = func_def_tree.children[1]
         if utilities.is_termination(function_scope):
             scope = None
@@ -266,27 +269,27 @@ class ScopeContents:
                                      parent=self,
                                      preassigned_vars=func_vars)
             self._internal_scopes.append(scope)
-        function_def = FunctionDef(name, len(args), n_kwargs, func_def_tree, scope)
+        function_def = FunctionDef(name, func_vars, func_def_tree, scope)
         self._defined_functions.append(function_def)
 
     def _parse_module_call(self, mod_call_tree):
         module_header = mod_call_tree.children[0]
         name, args = self._parse_header(module_header)
-        n_kwargs, _ = self._parse_call_args(args)
+        assigned_arguments = self._parse_call_args(args)
         module_scope = mod_call_tree.children[1]
         if utilities.is_termination(module_scope):
             scope = None
         else:
             scope = ModuleCallScope(module_scope, parent=self)
             self._internal_scopes.append(scope)
-        module_call = ModuleCall(name, len(args), n_kwargs, mod_call_tree, scope)
+        module_call = ModuleCall(name, assigned_arguments, mod_call_tree, scope)
         self._used_modules.append(module_call)
 
     def _parse_function_calls(self, func_call_trees):
         for func_call_tree in func_call_trees:
             name, args = self._parse_header(func_call_tree.children[0])
-            n_kwargs, _ = self._parse_call_args(args)
-            function_call = FunctionCall(name, len(args), n_kwargs, func_call_tree)
+            assigned_arguments = self._parse_call_args(args)
+            function_call = FunctionCall(name, assigned_arguments, func_call_tree)
             self._used_functions.append(function_call)
 
     def _parse_assign(self, control_tree):
@@ -376,11 +379,9 @@ class ScopeContents:
                 assigned_vars.append(Variable(arg.children[0]))
                 if n_kwargs>0:
                     self._record_message("E0002", arg)
-                    #Treat this argument as a keyword argument
-                    n_kwargs += 1
             else:
                 self._record_message("E0001", arg)
-        return n_kwargs, assigned_vars
+        return assigned_vars
 
     def _parse_call_args(self, args):
         """
@@ -388,18 +389,19 @@ class ScopeContents:
         any matched expressions are allowed. However kwargs need to be treated
         differently so that the assigned variable can be passed onto the new scope.
         """
-        assigned_vars = []
+        assigned_arguments = []
         n_kwargs = 0
         for arg in args:
             if arg.data == 'kwarg':
-                assigned_var, used_vars, func_calls, complex_expressions = utilities.parse_assignment(arg, self._record_message)
-                assigned_var.is_kwarg = True
-                assigned_vars.append(assigned_var)
+                assigned_arg, used_vars, func_calls, complex_expressions = utilities.parse_assignment(arg, self._record_message)
+                assigned_arg.is_kwarg = True
+                assigned_arguments.append(assigned_arg)
                 self._used_vars += used_vars
                 self._parse_function_calls(func_calls)
                 self._parse_complex_exprs(complex_expressions)
                 n_kwargs += 1
             else:
+                assigned_arguments.append(UnnamedArgument(arg))
                 var_list, func_calls, complex_expressions = utilities.get_constituents_of_expr(arg, self._record_message)
                 self._used_vars += var_list
                 self._parse_function_calls(func_calls)
@@ -407,7 +409,7 @@ class ScopeContents:
                 if n_kwargs>0:
                     self._record_message("E0002", arg)
 
-        return n_kwargs, assigned_vars
+        return assigned_arguments
 
     def propogate_defs_and_use(self, var_defs, mod_defs, func_defs):
         """
@@ -506,15 +508,20 @@ class ScopeContents:
         this scope are defined. Only check modules used or defined directly in this
         scope as others will be picked up in the scope they are used/defined in.
         '''
-        for mod in self._defined_modules:
-            if mod not in all_mod_use:
+        for mod_def in self._defined_modules:
+            if mod_def not in all_mod_use:
                 #Note this message will be disabled in outer scopes
-                self._record_message("W2008", mod.tree, [mod.name])
-        for mod in self._used_modules:
-            if mod not in all_mod_defs:
-                self._record_message("E2002", mod.tree, [mod.name])
-            if mod.has_implicit_scope:
-                self._record_message("I0004", mod.tree)
+                self._record_message("W2008", mod_def.tree, [mod_def.name])
+        for mod_call in self._used_modules:
+            if mod_call in all_mod_defs:
+                mod_def = all_mod_defs[all_mod_defs.index(mod_call)]
+                messages = mod_def.check_call(mod_call)
+                for message in messages:
+                    self._record_message(*message)
+            else:
+                self._record_message("E2002", mod_call.tree, [mod_call.name])
+            if mod_call.has_implicit_scope:
+                self._record_message("I0004", mod_call.tree)
 
     def _check_func_use(self, all_func_defs, all_func_use, all_var_defs):
         '''
@@ -522,13 +529,18 @@ class ScopeContents:
         in this scope are defined. Only check functions used or defined directly in this
         scope as others will be picked up in the scope they are used/defined in.
         '''
-        for func in self._defined_functions:
-            if func not in all_func_use:
-                self._record_message("W2009", func.tree, [func.name])
-        for func in self._used_functions:
-            if func not in all_func_defs:
-                if func not in all_var_defs:
-                    self._record_message("E2003", func.tree, [func.name])
+        for func_def in self._defined_functions:
+            if func_def not in all_func_use:
+                self._record_message("W2009", func_def.tree, [func_def.name])
+        for func_call in self._used_functions:
+            if func_call in all_func_defs:
+                func_def = all_func_defs[all_func_defs.index(func_call)]
+                messages = func_def.check_call(func_call)
+                for message in messages:
+                    self._record_message(*message)
+            else:
+                if func_call not in all_var_defs:
+                    self._record_message("E2003", func_call.tree, [func_call.name])
 
 
 class ModuleDefScope(ScopeContents):

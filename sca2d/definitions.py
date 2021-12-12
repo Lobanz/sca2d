@@ -6,6 +6,19 @@ This module contains openscad built-in defintions
 SCAD_VARS = ['PI', '$fa', '$fs', '$fn', '$t', '$vpr', '$vpt', '$vpd', '$children',
              '$preview']
 
+
+class CustomArgDef:
+    '''
+    Class to represent the custom argument defitions of some
+    built-in module and functions.
+    '''
+
+    def check_call(self, call):
+        """
+        All child classes should overwrite this to check that the call is valid
+        """
+        return NotImplemented
+
 # Module name, number of args, number of kwargs
 # Many need special treatment at a later date because they don't behave as standard
 SCAD_MODS = [('union', 0, 0),
