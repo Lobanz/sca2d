@@ -174,7 +174,7 @@ class ScopeContents:
             elif child.data == "modified_flow_or_mod_call":
                 self._record_message("I1003", child)
                 self._parse_scope(child)
-            elif child.data in ["pointless_termination", "poinless_scope"]:
+            elif child.data in ["pointless_termination", "pointless_scoped_block"]:
                 # These are handled by the outer scope
                 pass
             else:

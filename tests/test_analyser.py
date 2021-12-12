@@ -22,6 +22,29 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(len(messages), 1)
             self.assertEqual(messages[0].code, "W1003")
 
+    def test_assignmnet(self):
+        '''Check assignment works as expected'''
+        snippet = 'a = 1 + 1 / 2;'
+        success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
+        self.assertEqual(success, 1)
+        self.assertEqual(len(messages), 0)
+
+    def test_extra_semicolon(self):
+        '''Check assignment works as expected'''
+        snippet = 'a = 1 + 1 / 2;;'
+        success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
+        self.assertEqual(success, 1)
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(messages[0].code, "I0001")
+
+    def test_pointless_scope(self):
+        '''Check assignment works as expected'''
+        snippet = '{a = 1 + 1 / 2;}'
+        success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
+        self.assertEqual(success, 1)
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(messages[0].code, "I0002")
+
     def test_trailing_whitepace(self):
         '''Check that for warnings from trailing white space'''
         snippets = [' \na=1;',

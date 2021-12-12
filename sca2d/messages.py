@@ -234,7 +234,7 @@ MESSAGES = {
     "W3004": "Required argument `%s` is not provided",
     "W3005": "Argument `%s` is assigned multiple times",
     "I0001": "Semicolon not required",
-    "I0002": "Empty scope",
+    "I0002": "Pointless scope defined",
     "I0003": "Debug modifier in use.",
     "I0004": "Module call scope is defined implcitly rather than with braces",
     "I0005": "File contains %s global variables.",
