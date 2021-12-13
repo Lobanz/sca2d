@@ -12,6 +12,9 @@ dist/
 *.kate-swp
 *.backup
 
+#codecov
+.coverage
+
 # VSC files
 .vscode/
 
