@@ -6,5 +6,4 @@ unit_test:
   image: python:3.7
   script:
     - pip install -e .
-    - cd tests/
-    - python -m unittest discover
+    - python -m unittest discover tests/
