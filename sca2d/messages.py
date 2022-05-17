@@ -236,7 +236,7 @@ MESSAGES = {
     "I0001": "Semicolon not required",
     "I0002": "Pointless scope defined",
     "I0003": "Debug modifier in use.",
-    "I0004": "Module call scope is defined implcitly rather than with braces",
+    "I0004": "Module call scope is defined implicitly rather than with braces",
     "I0005": "File contains %s global variables.",
     "I0006": "Trailing whitespace.",
     "I1001": "Overly complicated argument contains %s tokens.",
