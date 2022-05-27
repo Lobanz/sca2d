@@ -7,6 +7,8 @@
 * Allow redefinition of a keyword argument inside module definition scope, if default variable is undef
 * Greater testing
 * Fix bug when detecting pointless termination or pointless scope
+* Fix bug where keyword arguments in function expressions are interpreted as used variables
+* Fix typo in message
 
 ## v0.1.2
 

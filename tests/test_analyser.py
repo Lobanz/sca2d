@@ -121,7 +121,7 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(len(messages), 0)
 
     def test_inline_assert_with_complex_expr(self):
-        '''Test function definitions work correctly'''
+        '''Test assert statments within complex expressons'''
         snippets = ['a=[1,2];echo(assert(is_list(a), "msg")let(b = a+[1,1], c = [for (i = b) if (i>2) 0 else a]) c+1);',
                     'a=[1,2,3];z=let(b = [for (i = a) assert(i<4, "msg") i+1 ])b;echo(z);']
         for snippet in snippets:
@@ -130,7 +130,7 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(len(messages), 0)
 
     def test_inline_assert_with_complex_expr_and_undefined_var(self):
-        '''Test function definitions work correctly'''
+        '''Test assert statment in a complex expression does not affect undefined variables'''
         snippets = ['a=[1,2];echo(assert(is_list(a), "msg")let(b = a+[1,1], c = [for (i = b) if (i>2) 0 else a]) c+z);',
                     'a=[1,2,3];z=let(b = [for (i = a) assert(i<4, "msg") i+k ])b;echo(z);']
         for snippet in snippets:
@@ -138,6 +138,14 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 1)
             self.assertEqual(messages[0].code, "E2001")
+
+    def test_functions_with_named_args(self):
+        '''Check that named arguments in functions are not recognised as used variables'''
+        snippets = ['echo(sin(degrees=90));', 'echo(sin(degrees=90)+2);']
+        for snippet in snippets:
+            success, messages = self.analyser.analyse_code(snippet, ignore_list=['I1001', 'I3001'])
+            self.assertEqual(success, 1)
+            self.assertEqual(len(messages), 0)
 
     def test_empty_arg_function_module(self):
         '''Check that warning is generated if there is an empty argument in a function call'''

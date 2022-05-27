@@ -385,7 +385,7 @@ class ScopeContents:
 
     def _parse_call_args(self, args):
         """
-        This parses the arguments of a fucnction or module call. As such
+        This parses the arguments of a function or module call. As such
         any matched expressions are allowed. However kwargs need to be treated
         differently so that the assigned variable can be passed onto the new scope.
         """

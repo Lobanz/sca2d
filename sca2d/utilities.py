@@ -61,7 +61,8 @@ def get_constituents_of_expr(expr, record_message):
                                            include_self=True,
                                            exclude_trees=excluded_trees)
     check_lists(list_trees, record_message)
-    var_tokens = get_all_matching_tokens(expr, 'VARIABLE', exclude_trees=excluded_trees)
+    #Assigned vars are excluded when searching for variable tokens as they are keywords in function assignment
+    var_tokens = get_all_matching_tokens(expr, 'VARIABLE', exclude_trees=excluded_trees+['assigned_var'])
     func_trees = get_all_matching_subtrees(expr , 'function_call', exclude_trees=excluded_trees)
     lc_trees = get_all_matching_subtrees(expr , 'list_comp_expr', include_nested=False, exclude_trees=excluded_trees)
     let_expr_trees = get_all_matching_subtrees(expr , 'let_expr', include_nested=False, exclude_trees=excluded_trees)
