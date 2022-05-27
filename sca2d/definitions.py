@@ -52,7 +52,7 @@ SCAD_MODS = [('union', 0, 0),
              ('hull', 0, 0),
              ('minkowski', 0, 0)]
 
-#NOTE Nuilt-in scad functions seem to ignore key words for their non-keyowrkd args
+#NOTE Built-in scad functions seem to ignore keywords for their non-keyword args
 SCAD_FUNCS = [('is_undef', 1, 0),
               ('is_bool', 1, 0),
               ('is_num', 1, 0),

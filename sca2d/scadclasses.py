@@ -126,7 +126,8 @@ class ScadDef:
             return self._arg_defintion.check_call(call)
 
         messages = []
-        n_args_called = len(call.assigned_arguments)
+
+        n_args_called = len([arg for arg in call.assigned_arguments if not arg.is_special()])
         n_args = len(self._arg_defintion)
         n_kwargs = len([arg for arg in self._arg_defintion if arg.is_kwarg])
         if n_args_called > n_args:
@@ -141,7 +142,7 @@ class ScadDef:
                 else:
                     if arg in self._arg_defintion:
                         assgined[self._arg_defintion.index(arg)] += 1
-                    else:
+                    elif not arg.is_special():
                         messages.append(['W3003', arg.tree, [arg.name]])
             for arg, times_assigned in zip(self._arg_defintion, assgined):
                 if times_assigned == 0:
@@ -328,3 +329,10 @@ class UnnamedArgument:
     '''
     def __init__(self, tree):
         self.tree = tree
+
+    def is_special(self):
+        """
+        Returns whether this is an OpenSCAD "special variable" , an unamed argument is
+        never a special variable
+        """
+        return False
