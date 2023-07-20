@@ -1,7 +1,7 @@
 '''Setup for the module'''
 
 __author__ = 'Julian Stirling'
-__version__ = '0.2.0'
+__version__ = '0.2.1'
 
 import sys
 from os import path
@@ -41,6 +41,8 @@ def install():
                        'License :: OSI Approved :: GNU General Public License v3 (GPLv3)',
                        'Programming Language :: Python :: 3.6'],
           install_requires=['lark-parser', 'colorama'],
+          extras_require={'dev': ['pylint',
+                                  'twine']},
           python_requires=">=3.6",
           entry_points={'console_scripts': ['sca2d = sca2d.__main__:main']})
 
