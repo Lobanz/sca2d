@@ -5,9 +5,17 @@ import sys
 import argparse
 import json
 from sca2d import Analyser
-from sca2d.messages import print_messages, count_messages, gitlab_summary
+from sca2d.messages import print_messages, count_messages, gitlab_summary, MESSAGES
 
-def parse_args():
+
+def _parse_ignore_arg(ignore_str):
+    to_ignore = set(filter(None, ignore_str.split(",")))
+    assert to_ignore.issubset(MESSAGES), ("'--ignore' contains unknown message "
+                                          f"codes: {to_ignore - set(MESSAGES)}")
+    return sorted(to_ignore)
+
+
+def parse_args(cli_arguments=None):
     """
     This sets up the argumant parsing using the argparse module. It will automatically
     create a help message describing all options. Run `sca2d -h` in your terminal to see
@@ -34,12 +42,19 @@ def parse_args():
     parser.add_argument("--gitlab-report",
                         help=("Output a gitlab code quality report"),
                         action="store_true")
-    return parser.parse_args()
+    parser.add_argument("--ignore",
+                        type=_parse_ignore_arg,
+                        help=("Comma-seperated list of message codes to ignore. "
+                              "Note that some messages cannot be ignored, for instance "
+                              "fatal syntax errors.  example: --ignore=W2010,W1003"),
+                        default="")
+    return parser.parse_args(cli_arguments)
 
 
 def _run_on_file(args, analyser):
     [parsed, all_messages] = analyser.analyse_file(args.file_or_dir_name,
-                                                   output_tree=args.output_tree)
+                                                   output_tree=args.output_tree,
+                                                   ignore_list=args.ignore)
     print_messages(all_messages, args.file_or_dir_name, args.colour, args.debug)
     return [parsed, all_messages]
 
@@ -59,18 +74,19 @@ def _run_on_dir(args, analyser):
     scad_files = _get_all_scad_files(args.file_or_dir_name)
     for scad_filename in scad_files:
         [file_parsed, file_messages] = analyser.analyse_file(scad_filename,
-                                                             output_tree=args.output_tree)
+                                                             output_tree=args.output_tree,
+                                                             ignore_list=args.ignore)
         print_messages(file_messages, scad_filename, args.colour, args.debug)
         parsed = parsed and file_parsed
         all_messages += file_messages
     return [parsed, all_messages]
 
-def main():
+def main(cli_arguments=None):
     '''
     creates a sca2d analyser and then analyses the input file. Printing
     analysis to the screen
     '''
-    args = parse_args()
+    args = parse_args(cli_arguments)
     analyser = Analyser(verbose=args.verbose)
     if os.path.isfile(args.file_or_dir_name):
         [_, all_messages] = _run_on_file(args, analyser)
@@ -90,7 +106,6 @@ def main():
 
     if (message_summary.fatal + message_summary.error) > 0:
         sys.exit(1)
-    sys.exit(0)
 
 if __name__ == "__main__":
     main()
