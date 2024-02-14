@@ -26,7 +26,6 @@ If you have problems with installation possible problems include:
 
 * You may need to run `pip3` instead of `pip`
 * Python may not be on the PATH, this often happens in Windows depending on how python was installed
-* Python and PIP are on the path but SCA2D isn't. This normally happens if Python is installed through the Windows store. It is best to install Python from [python.org](https://www.python.org/downloads/)
 
 ## How to run
 
@@ -47,7 +46,7 @@ the tree will be printed into a file called `filename.sca2d`.
 
 ## What works
 
-* Parsing most `.scad` files. We don't yet to extensive testing. Please raise an issue if you find a parsing error in SCA2D.
+* Parsing most `.scad` files. We don't yet do extensive testing. Please raise an issue if you find a parsing error in SCA2D.
 * Parsing included and used `.scad` files and checking variable, function, and module usage in different scopes.
 * Checking for a minimal number of code errors
 

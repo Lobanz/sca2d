@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.2
+
+* Fixing issues handing library paths
+
 ## v0.2.1
 
 * Add --ignore argument to command line
