@@ -178,10 +178,12 @@ def library_path():
     Return the openscad librarypath
     """
     if platform.system() == 'Windows':
-        return [r"C:\My Documents\OpenSCAD\libraries"]
-    if platform.system() == 'Darwin':
-        return ["/Documents/OpenSCAD/libraries"]
-    return ["~/.local/share/OpenSCAD/libraries", "/usr/share/openscad/libraries"]
+        paths = [r"C:\My Documents\OpenSCAD\libraries"]
+    elif platform.system() == 'Darwin':
+        paths = ["~/Documents/OpenSCAD/libraries"]
+    else:
+        paths = ["~/.local/share/OpenSCAD/libraries", "/usr/share/openscad/libraries"]
+    return [os.path.expanduser(path) for path in paths]
 
 def openscadpath():
     """
@@ -190,7 +192,8 @@ def openscadpath():
     path_var = os.environ.get('OPENSCADPATH', None)
     if path_var is None:
         return []
-    return path_var.split(os.pathsep)
+    paths = path_var.split(os.pathsep)
+    return [os.path.expanduser(path) for path in paths]
 
 def locate_file(use_inc_statement):
     """
