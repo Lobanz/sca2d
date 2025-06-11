@@ -183,7 +183,8 @@ def library_path():
         paths = ["~/Documents/OpenSCAD/libraries"]
     else:
         paths = ["~/.local/share/OpenSCAD/libraries", "/usr/share/openscad/libraries"]
-    return [os.path.expanduser(path) for path in paths]
+    exp_paths = [os.path.expanduser(path) for path in paths]
+    return [os.path.normpath(path) for path in exp_paths]
 
 def openscadpath():
     """
