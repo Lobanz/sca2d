@@ -225,8 +225,8 @@ class AnalyserTestCase(unittest.TestCase):
 
     def test_redefine_outer_variable_in_module_def(self):
         '''Check that a warning if thrown if variable is redefined by a module defintion'''
-        snippets = ['foo=1; module bar(){foo=2;cube(foo);}',
-                    'foo=1; module bar(foo=2){cube(foo);}']
+        snippets = ['foo=1;\nmodule bar(){foo=2;cube(foo);}',
+                    'foo=1;\nmodule bar(foo=2){cube(foo);}']
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(snippet, ignore_list=['I3001'])
             self.assertEqual(success, 1)
