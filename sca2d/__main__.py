@@ -6,6 +6,7 @@ import argparse
 import json
 from sca2d import Analyser
 from sca2d.messages import print_messages, count_messages, gitlab_summary, MESSAGES
+from sca2d.docs import Documentation
 
 
 def _parse_ignore_arg(ignore_str):
@@ -45,6 +46,9 @@ def parse_args(cli_arguments=None):
         action="store_true",
     )
     parser.add_argument(
+        "--docs", help=("Generate documentation after linting."), action="store_true"
+    )
+    parser.add_argument(
         "--verbose", help=("Put SCA2D into verbose mode."), action="store_true"
     )
     parser.add_argument(
@@ -73,6 +77,8 @@ def _run_on_file(args, analyser):
         args.file_or_dir_name, output_tree=args.output_tree, ignore_list=args.ignore
     )
     print_messages(all_messages, args.file_or_dir_name, args.colour, args.debug)
+    if args.docs:
+        print("Can only generate docs when running on a directory.")
     return [parsed, all_messages]
 
 
@@ -97,6 +103,9 @@ def _run_on_dir(args, analyser):
         print_messages(file_messages, scad_filename, args.colour, args.debug)
         parsed = parsed and file_parsed
         all_messages += file_messages
+    if args.docs:
+        documentation = Documentation(analyser, scad_files)
+        documentation.build()
     return [parsed, all_messages]
 
 

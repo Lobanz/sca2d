@@ -11,6 +11,7 @@ skip = *.git,
        .coverage,
        coverage.xml,
        LICENSE,
+       scad_docs,
 
 # The regex allows it to also check snake case strings. This stops codespell doing
 # autocorrection. If a lot of changes are needed this can be commented out.
