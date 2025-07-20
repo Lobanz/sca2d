@@ -94,12 +94,11 @@ def get_constituents_of_expr(expr, record_message):
     return variables, func_trees, complex_expressions
 
 
-def is_kwarg_undef(kwarg):
+def kwarg_default_value(kwarg):
     """
-    For keyword definition return true if is set as =undef
+    The default value of the kwarg.
     """
-    expr = kwarg.children[1]
-    return expr.data == "undef"
+    return kwarg.children[1]
 
 
 def parse_assignment(assign_tree, record_message):
@@ -276,6 +275,13 @@ def get_text_range(text, start, end):
     lines[0] = lines[0][start_col:]
     lines[-1] = lines[-1][0:end_col]
     return "\n".join(lines)
+
+
+def get_text_from_tree(source, tree):
+    "Return the text for a tree."
+    return get_text_range(
+        source, (tree.line, tree.column), (tree.end_line, tree.end_column)
+    )
 
 
 def estimate_complexity(tree):

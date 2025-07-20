@@ -3,6 +3,7 @@ This module contains simple classes to provide easy access to
 information about certain objects parsed from the .scad file.
 """
 
+from __future__ import annotations
 from dataclasses import dataclass
 from lark import Tree, Token
 from sca2d.definitions import CustomArgDef
@@ -166,6 +167,11 @@ class ScadDef:
             return self.name == other
         return self.name == other.name
 
+    @property
+    def arguments(self) -> list[Variable]:
+        """The arguments for this function definition."""
+        return self._arg_definition
+
 
 class ModuleDef(ScadDef):
     """
@@ -262,9 +268,13 @@ class FunctionCall:
 
 class Variable:
     """
-    A class for a scad variable. A new Variable object is created each time the
-    variable is used or defined. Using Variable.tree the position in the scad file
-    can be located.
+    A class for a scad variable.
+
+    A new Variable object is created each time the variable is used or defined.
+
+    It may be a function argument.
+
+    Using Variable.tree the position in the scad file can be located.
     """
 
     def __init__(self, token):
@@ -281,8 +291,13 @@ class Variable:
         self.name = token.value
         self.token = token
         self.included_by = None
+
+        # Defined as a keyword argument.
+        # Set for arguments in module and function definitions only.
         self.is_kwarg = False
-        self.default_is_undef = False
+        # The default value if this is a keyword argument.
+        # Set for arguments in module and function definitions only.
+        self.default = None
 
     def __str__(self):
         return self.name
@@ -309,6 +324,11 @@ class Variable:
         Returns whether this is an OpenSCAD "special variable" these are ones beginning with $
         """
         return self.name.startswith("$")
+
+    @property
+    def default_is_undef(self):
+        """True if this is a keyword argument and the default is set to "undef"."""
+        return self.default.data == "undef"
 
 
 class UseIncStatment:

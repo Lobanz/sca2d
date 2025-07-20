@@ -412,7 +412,7 @@ class ScopeContents:
                     utilities.parse_assignment(arg, self._record_message)
                 )
                 assigned_var.is_kwarg = True
-                assigned_var.default_is_undef = utilities.is_kwarg_undef(arg)
+                assigned_var.default = utilities.kwarg_default_value(arg)
                 assigned_vars.append(assigned_var)
                 self._used_vars += used_vars
                 self._parse_function_calls(func_calls)
