@@ -101,6 +101,10 @@ class OuterScope(ScopeContents):
             # on all platforms
             self._file_contents = self._scad_code.split('\n')
 
+    def _check_whitespace(self):
+        self._check_trailing_whitespace()
+        self._check_definition_leading_whitespace()
+
     def _check_trailing_whitespace(self):
         #matches are either comments or trailing white spaces in code
         #The first group is the trailing whitespace. This is empty for comments
@@ -110,6 +114,12 @@ class OuterScope(ScopeContents):
         for match_obj in matches:
             line, col = self.get_line_and_column(match_obj.start())
             self._record_message("I0006", DummyTree(data='whitespace', line=line, column=col+1))
+
+    def _check_definition_leading_whitespace(self):
+        """Top level module and function definitions should start on column 1."""
+        for definition in self._defined_modules + self._defined_functions:
+            if definition.tree.column != 1:
+                self._record_message("I0007", definition.tree)
 
     def _printed_var_lists(self, indent=2, this_indent=0):
         def print_list(plist):
@@ -142,7 +152,7 @@ class OuterScope(ScopeContents):
         self._check_invalid_attributes()
         self._check_defintions(analyser)
         self._check_globals()
-        self._check_trailing_whitespace()
+        self._check_whitespace()
 
     def _check_globals(self):
         global_definitions = [var for var in self._assigned_vars if not var.is_special()]

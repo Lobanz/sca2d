@@ -1,8 +1,13 @@
 # Changelog
 
+## v0.3.0 (ongoing)
+
+* Library path fixes for Windows
+* Add new check for whitespace preceeding a module of function definition
+
 ## v0.2.2
 
-* Fixing issues handing library paths
+* Fixing issues handling library paths
 
 ## v0.2.1
 

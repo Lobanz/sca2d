@@ -123,7 +123,7 @@ class Analyser:
             return False, [scope]
         scope.analyse_tree(self)
 
-        all_messages = scope.collate_messages()
+        all_messages = scope.collate_messages()        
         if ignore_list is None:
             messages = all_messages
         elif isinstance(ignore_list, list):
@@ -132,7 +132,7 @@ class Analyser:
                 if message.code not in ignore_list:
                     messages.append(message)
         else:
-            raise TypeError('ingore_list should be None or a List.')
+            raise TypeError('ignore_list should be None or a List.')
 
         return True, messages
 

@@ -307,3 +307,22 @@ class AnalyserTestCase(unittest.TestCase):
                             ['bar(17, foo=22);', ['W3005']]]
 
         self._base_test_module_call_arguments(module_def_code, calls_with_codes)
+
+    def test_leading_whitespace(self):
+        """Check for leading whitespace on module and function definitions.
+
+        Applies to top level definitions not scoped ones.
+        """
+
+        snippet_with_codes = [['function a() = 3;', []],
+                               [' function a() = 3;', ["I0007"]],
+                               ['module a(){cube([1,1,1]);}', []],
+                               [' module a(){cube([1,1,1]);}', ["I0007"]],
+                               ['module a(){module b(){cube([1,1,1]);}b();}', []]]
+
+        for snippet, codes in snippet_with_codes:
+            with self.subTest(msg=snippet):
+                success, messages = self.analyser.analyse_code(snippet, ignore_list=['I1001', 'I1002', 'I3001'])
+                message_codes = [msg.code for msg in messages]
+                self.assertEqual(success, 1)
+                self.assertEqual(set(message_codes), set(codes))
