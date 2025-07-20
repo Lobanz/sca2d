@@ -239,6 +239,7 @@ MESSAGES = {
     "I0004": "Module call scope is defined implicitly rather than with braces",
     "I0005": "File contains %s global variables.",
     "I0006": "Trailing whitespace.",
+    "I0007": "Whitespace preceding top-level module or function definition is not on first line.",
     "I1001": "Overly complicated argument contains %s tokens.",
     "I1002": "Overly complicated expression contains %s tokens.",
     "I2001": "Assert called without message. Consider adding a message.",
