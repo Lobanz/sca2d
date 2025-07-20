@@ -70,13 +70,13 @@ class ScopeContents:
         return self._parent.filename
 
     @property
-    def file_contents(self):
+    def scad_code(self):
         """
         Returns the contents of the scad file.
         """
         if self._parent is None:
-            return []
-        return self._parent.file_contents
+            return ""
+        return self._parent.scad_code
 
     @property
     def tree(self):
@@ -120,7 +120,7 @@ class ScopeContents:
         to `None` to return from the start of the file. `end` can be set to
         `None` to return to the end of the file.
         """
-        return utilities.get_text_range(self.file_contents, start, end)
+        return utilities.get_text_range(self.scad_code, start, end)
 
     def _printed_var_lists(self, indent=2, this_indent=0):
         """

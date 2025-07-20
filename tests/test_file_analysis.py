@@ -4,6 +4,8 @@ import os
 import unittest
 from sca2d import Analyser
 
+DOCS_IGNORE_LIST = ["I4001", "I4002", "I4003"]
+
 
 class FileAnalysisTestCase(unittest.TestCase):
     """Testing the analyser on actual scad files"""
@@ -16,7 +18,9 @@ class FileAnalysisTestCase(unittest.TestCase):
     def test_use_import_global(self):
         """Check that a file with no scad code warns"""
         filename = os.path.join(self.scadfile_path, "test_use_import_global.scad")
-        success, messages = self.analyser.analyse_file(filename)
+        success, messages = self.analyser.analyse_file(
+            filename, ignore_list=DOCS_IGNORE_LIST
+        )
         self.assertEqual(success, 1)
         self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0].code, "E2001")
@@ -24,14 +28,27 @@ class FileAnalysisTestCase(unittest.TestCase):
     def test_include_import_global(self):
         """Check that a file with no scad code warns"""
         filename = os.path.join(self.scadfile_path, "test_include_import_global.scad")
-        success, messages = self.analyser.analyse_file(filename)
+        success, messages = self.analyser.analyse_file(
+            filename, ignore_list=DOCS_IGNORE_LIST
+        )
         self.assertEqual(success, 1)
         self.assertEqual(len(messages), 0)
 
     def test_use_unneeded(self):
         """Check that a file with no scad code warns"""
         filename = os.path.join(self.scadfile_path, "test_use_unneeded.scad")
-        success, messages = self.analyser.analyse_file(filename)
+        success, messages = self.analyser.analyse_file(
+            filename, ignore_list=DOCS_IGNORE_LIST
+        )
         self.assertEqual(success, 1)
         self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0].code, "W1001")
+
+    def test_docs(self):
+        """Check that a file with no scad code warns"""
+        filename = os.path.join(self.scadfile_path, "test_docs.scad")
+        success, messages = self.analyser.analyse_file(filename)
+        self.assertEqual(success, 1)
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(messages[0].code, "I4002")
+        self.assertIn("foo", messages[0].message)

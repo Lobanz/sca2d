@@ -3,6 +3,8 @@
 import unittest
 from sca2d import Analyser
 
+DOCS_IGNORE_LIST = ["I4001", "I4002", "I4003"]
+
 
 class AnalyserTestCase(unittest.TestCase):
     """Test analyser on simple scripts"""
@@ -16,7 +18,7 @@ class AnalyserTestCase(unittest.TestCase):
         snippets = ["", "    ", "/*This is only a comment*/"]
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(
-                snippet, ignore_list=["I0006"]
+                snippet, ignore_list=DOCS_IGNORE_LIST + ["I0006"]
             )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 1)
@@ -25,14 +27,18 @@ class AnalyserTestCase(unittest.TestCase):
     def test_assignment(self):
         """Check assignment works as expected"""
         snippet = "a = 1 + 1 / 2;"
-        success, messages = self.analyser.analyse_code(snippet, ignore_list=["I3001"])
+        success, messages = self.analyser.analyse_code(
+            snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
         self.assertEqual(success, 1)
         self.assertEqual(len(messages), 0)
 
     def test_extra_semicolon(self):
         """Check assignment works as expected"""
         snippet = "a = 1 + 1 / 2;;"
-        success, messages = self.analyser.analyse_code(snippet, ignore_list=["I3001"])
+        success, messages = self.analyser.analyse_code(
+            snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
         self.assertEqual(success, 1)
         self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0].code, "I0001")
@@ -40,7 +46,9 @@ class AnalyserTestCase(unittest.TestCase):
     def test_pointless_scope(self):
         """Check assignment works as expected"""
         snippet = "{a = 1 + 1 / 2;}"
-        success, messages = self.analyser.analyse_code(snippet, ignore_list=["I3001"])
+        success, messages = self.analyser.analyse_code(
+            snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
         self.assertEqual(success, 1)
         self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0].code, "I0002")
@@ -50,7 +58,7 @@ class AnalyserTestCase(unittest.TestCase):
         snippets = [" \na=1;", "\n\na=1; ", "\na=1;\n "]
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(
-                snippet, ignore_list=["I3001"]
+                snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
             )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 1)
@@ -64,14 +72,16 @@ class AnalyserTestCase(unittest.TestCase):
             "let (x = 1, y = x + 1)cube([y,y,y]);",
         ]
         for snippet in snippets:
-            success, messages = self.analyser.analyse_code(snippet)
+            success, messages = self.analyser.analyse_code(
+                snippet, ignore_list=DOCS_IGNORE_LIST
+            )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
 
     def test_recursive_let_module_fail(self):
         """Check let fails if the second definition is unknown"""
         success, messages = self.analyser.analyse_code(
-            "let (x = 1, y = z + 1)cube([x,y,y]);"
+            "let (x = 1, y = z + 1)cube([x,y,y]);", ignore_list=DOCS_IGNORE_LIST
         )
         self.assertEqual(success, 1)
         self.assertEqual(len(messages), 1)
@@ -80,7 +90,7 @@ class AnalyserTestCase(unittest.TestCase):
     def test_recursive_let_module_warn(self):
         """Check let warns if internal scope doesn't use all assigned vars"""
         success, messages = self.analyser.analyse_code(
-            "let (x = 1, y = x + 1)cube([x,x,x]);"
+            "let (x = 1, y = x + 1)cube([x,x,x]);", ignore_list=DOCS_IGNORE_LIST
         )
         self.assertEqual(success, 1)
         self.assertEqual(len(messages), 1)
@@ -89,7 +99,9 @@ class AnalyserTestCase(unittest.TestCase):
     def test_sequential_assignment_for(self):
         """Check that you can use one for definition in the next one"""
         code = "for (d = [1,2],c = [d,1])echo(c);"
-        success, messages = self.analyser.analyse_code(code)
+        success, messages = self.analyser.analyse_code(
+            code, ignore_list=DOCS_IGNORE_LIST
+        )
         self.assertEqual(success, 1)
         self.assertEqual(len(messages), 0)
 
@@ -98,7 +110,9 @@ class AnalyserTestCase(unittest.TestCase):
         parse differently"""
         snippets = ["echo(let (x = 1, y = x + 1) y+3);"]
         for snippet in snippets:
-            success, messages = self.analyser.analyse_code(snippet)
+            success, messages = self.analyser.analyse_code(
+                snippet, ignore_list=DOCS_IGNORE_LIST
+            )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
 
@@ -118,7 +132,7 @@ class AnalyserTestCase(unittest.TestCase):
 
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(
-                snippet, ignore_list=["I1001", "I1002", "I3001"]
+                snippet, ignore_list=DOCS_IGNORE_LIST + ["I1001", "I1002", "I3001"]
             )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
@@ -143,7 +157,7 @@ class AnalyserTestCase(unittest.TestCase):
         snippets = ["function A() = let(a = [1,1],b = [for (i=a) i]) b;echo(A());"]
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(
-                snippet, ignore_list=["I1001", "I1002"]
+                snippet, ignore_list=DOCS_IGNORE_LIST + ["I1001", "I1002"]
             )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
@@ -156,7 +170,7 @@ class AnalyserTestCase(unittest.TestCase):
         ]
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(
-                snippet, ignore_list=["I1001", "I3001"]
+                snippet, ignore_list=DOCS_IGNORE_LIST + ["I1001", "I3001"]
             )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
@@ -169,7 +183,7 @@ class AnalyserTestCase(unittest.TestCase):
         ]
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(
-                snippet, ignore_list=["I1001", "I3001"]
+                snippet, ignore_list=DOCS_IGNORE_LIST + ["I1001", "I3001"]
             )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 1)
@@ -180,7 +194,7 @@ class AnalyserTestCase(unittest.TestCase):
         snippets = ["echo(sin(degrees=90));", "echo(sin(degrees=90)+2);"]
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(
-                snippet, ignore_list=["I1001", "I3001"]
+                snippet, ignore_list=DOCS_IGNORE_LIST + ["I1001", "I3001"]
             )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
@@ -194,7 +208,9 @@ class AnalyserTestCase(unittest.TestCase):
             "echo(concat(1,2,4,));",
         ]
         for snippet in snippets:
-            success, messages = self.analyser.analyse_code(snippet)
+            success, messages = self.analyser.analyse_code(
+                snippet, ignore_list=DOCS_IGNORE_LIST
+            )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 1)
             self.assertEqual(messages[0].code, "E0004")
@@ -203,7 +219,9 @@ class AnalyserTestCase(unittest.TestCase):
         """Check that no argument in a function call is valid"""
         snippets = ["cube();"]
         for snippet in snippets:
-            success, messages = self.analyser.analyse_code(snippet)
+            success, messages = self.analyser.analyse_code(
+                snippet, ignore_list=DOCS_IGNORE_LIST
+            )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
 
@@ -212,7 +230,7 @@ class AnalyserTestCase(unittest.TestCase):
         snippets = ["a = [1,,2];"]
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(
-                snippet, ignore_list=["I3001"]
+                snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
             )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 1)
@@ -223,7 +241,7 @@ class AnalyserTestCase(unittest.TestCase):
         snippets = ["a = [];", "a = [1,2,];"]
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(
-                snippet, ignore_list=["I3001"]
+                snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
             )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
@@ -233,7 +251,7 @@ class AnalyserTestCase(unittest.TestCase):
         snippets = ["a = [1,2,3];b=a.x;"]
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(
-                snippet, ignore_list=["I3001"]
+                snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
             )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
@@ -243,7 +261,7 @@ class AnalyserTestCase(unittest.TestCase):
         snippets = ["a = [1,2,3];b=a.d;"]
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(
-                snippet, ignore_list=["I3001"]
+                snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
             )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 1)
@@ -252,21 +270,27 @@ class AnalyserTestCase(unittest.TestCase):
     def test_function_literal(self):
         """Check that a function literal can be declared and used"""
         snippet = "double = function(x) x*2;echo(double(3));"
-        success, messages = self.analyser.analyse_code(snippet, ignore_list=["I3001"])
+        success, messages = self.analyser.analyse_code(
+            snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
         self.assertEqual(success, 1)
         self.assertEqual(len(messages), 0)
 
     def test_caret_power(self):
         """Check that a ^ symbol can be used for power"""
         snippet = "echo(3^3);"
-        success, messages = self.analyser.analyse_code(snippet)
+        success, messages = self.analyser.analyse_code(
+            snippet, ignore_list=DOCS_IGNORE_LIST
+        )
         self.assertEqual(success, 1)
         self.assertEqual(len(messages), 0)
 
     def test_redefine_variable_within_scope(self):
         """Check that a warning if thrown if variable is redefined within scope"""
         snippet = "a=1;a=2;"
-        success, messages = self.analyser.analyse_code(snippet, ignore_list=["I3001"])
+        success, messages = self.analyser.analyse_code(
+            snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
         self.assertEqual(success, 1)
         self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0].code, "W2001")
@@ -279,7 +303,7 @@ class AnalyserTestCase(unittest.TestCase):
         ]
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(
-                snippet, ignore_list=["I3001"]
+                snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
             )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 1)
@@ -298,7 +322,7 @@ class AnalyserTestCase(unittest.TestCase):
         ]
         for snippet, code in snippets_with_code:
             success, messages = self.analyser.analyse_code(
-                snippet, ignore_list=["I3001"]
+                snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
             )
             self.assertEqual(success, 1)
             if code is None:
@@ -311,7 +335,7 @@ class AnalyserTestCase(unittest.TestCase):
         for call, codes in calls_with_codes:
             snippet = module_def_code + call
             success, messages = self.analyser.analyse_code(
-                snippet, ignore_list=["I3001"]
+                snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
             )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), len(codes))
@@ -389,7 +413,7 @@ class AnalyserTestCase(unittest.TestCase):
         for snippet, codes in snippet_with_codes:
             with self.subTest(msg=snippet):
                 success, messages = self.analyser.analyse_code(
-                    snippet, ignore_list=["I1001", "I1002", "I3001"]
+                    snippet, ignore_list=DOCS_IGNORE_LIST + ["I1001", "I1002", "I3001"]
                 )
                 message_codes = [msg.code for msg in messages]
                 self.assertEqual(success, 1)

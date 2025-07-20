@@ -120,6 +120,8 @@ class ScadDef:
         self.tree = tree
         self.scope = scope
         self.included_by = included_by
+        # Doc string for this class
+        self.docs = None
 
     def check_call(self, call):
         """
