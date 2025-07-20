@@ -3,7 +3,7 @@
 ## v0.3.0 (ongoing)
 
 * Library path fixes for Windows
-* Add new check for whitespace preceeding a module of function definition
+* Add new check for whitespace preceding a module or function definition
 
 ## v0.2.2
 
