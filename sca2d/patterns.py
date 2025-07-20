@@ -1,3 +1,1 @@
-
-
-GOBAL_PATTERN = r"[A-Z][A-Z_1-9]{2,}$"
+GLOBAL_PATTERN = r"[A-Z][A-Z_1-9]{2,}$"

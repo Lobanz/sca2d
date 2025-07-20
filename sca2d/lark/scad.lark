@@ -5,14 +5,14 @@ _terminated_statement: variable_assignment
                      | _use_inc_statement
                      | _flow_or_mod_call
                      | modified_flow_or_mod_call
-                     | _defintion
+                     | _definition
                      | pointless_scoped_block
                      | pointless_termination
 
 pointless_termination: TERMINATION
 pointless_scoped_block: _scoped_block
 
-_defintion: (module_def|function_def)
+_definition: (module_def|function_def)
 module_def: "module" _module
 
 function_def: "function" function_header "=" function_scope TERMINATION
@@ -144,8 +144,8 @@ lc_each: "each "_expr_or_lcomp_expr
 lc_let_expr: _let_header _expr_or_lcomp_expr
 
 //The "c-style" list comprehension for - This one hurts my head!
-c_stlye_for_assignment: "(" control_assignment_list ";" condition ";" control_assignment_list ")"
-lc_for_c_style: "for" c_stlye_for_assignment _expr_or_lcomp_expr
+c_style_for_assignment: "(" control_assignment_list ";" condition ";" control_assignment_list ")"
+lc_for_c_style: "for" c_style_for_assignment _expr_or_lcomp_expr
 
 list: "[" [list_item ("," list_item)*] "]"
 list_item: _expr_or_lcomp_expr

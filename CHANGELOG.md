@@ -3,7 +3,8 @@
 ## v0.3.0 (ongoing)
 
 * Library path fixes for Windows
-* Add new check for whitespace preceeding a module of function definition
+* Add new check for whitespace preceding a module or function definition
+* Move to pyproject.toml
 
 ## v0.2.2
 
@@ -26,7 +27,7 @@
 ## v0.1.2
 
 * Fix parser error on empty file
-* Fix errors when calculating whitespace postion at start or end of file
+* Fix errors when calculating whitespace position at start or end of file
 
 ## v0.1.1
 
