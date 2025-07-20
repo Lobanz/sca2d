@@ -24,6 +24,7 @@ dev = [
   "build",
   "ruff",
   "coverage",
+  "codespell",
 ]
 
 [project.urls]

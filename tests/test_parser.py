@@ -15,7 +15,7 @@ class ParserTestCase(unittest.TestCase):
         """Tests an empty file"""
         self.parser.parse("")
 
-    def test_assignmnet(self):
+    def test_assignment(self):
         """Tests simple assignment, currently only fails if there is a
         parse error"""
         self.parser.parse("a = 1 + 1 / 2;")

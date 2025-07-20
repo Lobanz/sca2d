@@ -113,43 +113,43 @@ class ScadDef:
     A base class for ModuleDef and FunctionDef
     """
 
-    def __init__(self, name, arg_defintion, tree, scope, included_by=None):
+    def __init__(self, name, arg_definition, tree, scope, included_by=None):
         self.name = name
-        self._arg_defintion = arg_defintion
+        self._arg_definition = arg_definition
         self.tree = tree
         self.scope = scope
         self.included_by = included_by
 
     def check_call(self, call):
         """
-        For a given module call check if input arguments are defined appropriatly.
+        For a given module call check if input arguments are defined appropriately.
         Return a list of messages for any issue.
         """
-        if isinstance(self._arg_defintion, CustomArgDef):
-            return self._arg_defintion.check_call(call)
+        if isinstance(self._arg_definition, CustomArgDef):
+            return self._arg_definition.check_call(call)
 
         messages = []
 
         n_args_called = len(
             [arg for arg in call.assigned_arguments if not arg.is_special()]
         )
-        n_args = len(self._arg_defintion)
-        n_kwargs = len([arg for arg in self._arg_defintion if arg.is_kwarg])
+        n_args = len(self._arg_definition)
+        n_kwargs = len([arg for arg in self._arg_definition if arg.is_kwarg])
         if n_args_called > n_args:
             messages.append(["W3001", call.tree])
         elif n_args_called < n_args - n_kwargs:
             messages.append(["W3002", call.tree])
         else:
-            assgined = [0] * n_args
+            assigned = [0] * n_args
             for i, arg in enumerate(call.assigned_arguments):
                 if isinstance(arg, UnnamedArgument):
-                    assgined[i] += 1
+                    assigned[i] += 1
                 else:
-                    if arg in self._arg_defintion:
-                        assgined[self._arg_defintion.index(arg)] += 1
+                    if arg in self._arg_definition:
+                        assigned[self._arg_definition.index(arg)] += 1
                     elif not arg.is_special():
                         messages.append(["W3003", arg.tree, [arg.name]])
-            for arg, times_assigned in zip(self._arg_defintion, assgined):
+            for arg, times_assigned in zip(self._arg_definition, assigned):
                 if times_assigned == 0:
                     if not arg.is_kwarg:
                         messages.append(["W3004", call.tree, [arg.name]])
@@ -306,14 +306,14 @@ class Variable:
 
     def is_special(self):
         """
-        Returns whether this is an OpenSCAD "special variable" these are ones begining with $
+        Returns whether this is an OpenSCAD "special variable" these are ones beginning with $
         """
         return self.name.startswith("$")
 
 
 class UseIncStatment:
     """
-    Class for a scad use or include statment
+    Class for a scad use or include statement
     """
 
     def __init__(self, tree, calling_file):
@@ -337,7 +337,7 @@ class UseIncStatment:
 
 class UnnamedArgument:
     """
-    A class for input arguments that are unamed
+    A class for input arguments that are unnamed
     """
 
     def __init__(self, tree):
@@ -345,7 +345,7 @@ class UnnamedArgument:
 
     def is_special(self):
         """
-        Returns whether this is an OpenSCAD "special variable" , an unamed argument is
+        Returns whether this is an OpenSCAD "special variable" , an unnamed argument is
         never a special variable
         """
         return False

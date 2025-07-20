@@ -13,7 +13,7 @@ from sca2d.scadclasses import Variable
 
 def is_empty_arg(tree):
     """
-    Checks if an argument is empty. This is needed becuse
+    Checks if an argument is empty. This is needed because
     lark returns and empty arg tree when `foo()` is encountered.
     This function is trivial but makes code clearer.
     """
@@ -229,7 +229,7 @@ def openscadpath():
 
 def locate_file(use_inc_statement):
     """
-    Locate the used/included file from the input use/include statment.
+    Locate the used/included file from the input use/include statement.
     """
     required_file = use_inc_statement.filename
     calling_file = use_inc_statement.calling_file
@@ -328,7 +328,7 @@ def estimate_complexity(tree):
         tree, "let_expr", include_self=True, include_nested=False
     )
     for let_tree in let_trees:
-        # Only look at the return statment of the let
+        # Only look at the return statement of the let
         complexity += estimate_complexity(let_tree.children[1])
     return complexity
 

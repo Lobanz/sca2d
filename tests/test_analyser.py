@@ -22,7 +22,7 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(len(messages), 1)
             self.assertEqual(messages[0].code, "W1003")
 
-    def test_assignmnet(self):
+    def test_assignment(self):
         """Check assignment works as expected"""
         snippet = "a = 1 + 1 / 2;"
         success, messages = self.analyser.analyse_code(snippet, ignore_list=["I3001"])
@@ -45,7 +45,7 @@ class AnalyserTestCase(unittest.TestCase):
         self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0].code, "I0002")
 
-    def test_trailing_whitepace(self):
+    def test_trailing_whitespace(self):
         """Check that for warnings from trailing white space"""
         snippets = [" \na=1;", "\n\na=1; ", "\na=1;\n "]
         for snippet in snippets:
@@ -103,7 +103,7 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(len(messages), 0)
 
     def test_list_comp_variable_usage(self):
-        """Check variable useage is recognised inside a list comprehension"""
+        """Check variable usage is recognised inside a list comprehension"""
         snippets = [
             "a=3; dims = [for (d = [1,2,3]) d*a]; for (dim = dims) cube([10/dim,dim,dim]);",
             "echo([for (d = [1,2],c = [d,1]) c]);",
@@ -122,7 +122,7 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
 
-    def test_function_defintion(self):
+    def test_function_definition(self):
         """Test function definitions work correctly"""
         snippets = ["function A() = let(a = [1,1],b = [for (i=a) i]) b;echo(A());"]
         for snippet in snippets:
@@ -133,7 +133,7 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(len(messages), 0)
 
     def test_inline_assert_with_complex_expr(self):
-        """Test assert statments within complex expressons"""
+        """Test assert statements within complex expressions"""
         snippets = [
             'a=[1,2];echo(assert(is_list(a), "msg")let(b = a+[1,1], c = [for (i = b) if (i>2) 0 else a]) c+1);',
             'a=[1,2,3];z=let(b = [for (i = a) assert(i<4, "msg") i+1 ])b;echo(z);',
@@ -146,7 +146,7 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(len(messages), 0)
 
     def test_inline_assert_with_complex_expr_and_undefined_var(self):
-        """Test assert statment in a complex expression does not affect undefined variables"""
+        """Test assert statement in a complex expression does not affect undefined variables"""
         snippets = [
             'a=[1,2];echo(assert(is_list(a), "msg")let(b = a+[1,1], c = [for (i = b) if (i>2) 0 else a]) c+z);',
             'a=[1,2,3];z=let(b = [for (i = a) assert(i<4, "msg") i+k ])b;echo(z);',
@@ -248,7 +248,7 @@ class AnalyserTestCase(unittest.TestCase):
         self.assertEqual(len(messages), 0)
 
     def test_redefine_variable_within_scope(self):
-        """Check that a waring if thrown if variable is redefined within scope"""
+        """Check that a warning if thrown if variable is redefined within scope"""
         snippet = "a=1;a=2;"
         success, messages = self.analyser.analyse_code(snippet, ignore_list=["I3001"])
         self.assertEqual(success, 1)
@@ -256,7 +256,7 @@ class AnalyserTestCase(unittest.TestCase):
         self.assertEqual(messages[0].code, "W2001")
 
     def test_redefine_outer_variable_in_module_def(self):
-        """Check that a warning if thrown if variable is redefined by a module defintion"""
+        """Check that a warning if thrown if variable is redefined by a module definition"""
         snippets = [
             "foo=1;\nmodule bar(){foo=2;cube(foo);}",
             "foo=1;\nmodule bar(foo=2){cube(foo);}",
@@ -271,7 +271,7 @@ class AnalyserTestCase(unittest.TestCase):
 
     def test_redefine_module_inputs_within_scope(self):
         """
-        Check that a warning is thrown if redefining inputs withing a module defintion
+        Check that a warning is thrown if redefining inputs within a module definition
         unless is keyword that defaults to undef
         """
         snippets_with_code = [
@@ -305,7 +305,7 @@ class AnalyserTestCase(unittest.TestCase):
 
     def test_module_call_arguments1(self):
         """
-        Check that a warning is thrown if redefining inputs withing a module defintion
+        Check that a warning is thrown if redefining inputs within a module definition
         unless is keyword that defaults to undef
         """
         module_def_code = "module bar(foo=2){cube(foo);}"
@@ -322,7 +322,7 @@ class AnalyserTestCase(unittest.TestCase):
 
     def test_module_call_arguments2(self):
         """
-        Check that a warning is thrown if redefining inputs withing a module defintion
+        Check that a warning is thrown if redefining inputs within a module definition
         unless is keyword that defaults to undef
         """
         module_def_code = "module bar(foo){cube(foo);}"
@@ -339,7 +339,7 @@ class AnalyserTestCase(unittest.TestCase):
 
     def test_module_call_arguments3(self):
         """
-        Check that a warning is thrown if redefining inputs withing a module defintion
+        Check that a warning is thrown if redefining inputs within a module definition
         unless is keyword that defaults to undef
         """
         module_def_code = "module bar(foo, foo2=1){cube([foo, foo, foo2]);}"

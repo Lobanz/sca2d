@@ -3,7 +3,7 @@ This module defines the ScopeContents class and a number of its sub classes. The
 are used to parse the syntax tree into scopes. These scopes then store the modules
 variables and functions that are defined and used within this scope.
 
-These are all automatically generated recursivley by the OuterScope class which can
+These are all automatically generated recursively by the OuterScope class which can
 be found in outerscope.py.
 """
 
@@ -124,7 +124,7 @@ class ScopeContents:
 
     def _printed_var_lists(self, indent=2, this_indent=0):
         """
-        This is seperate from pretty print so other child classes can
+        This is separate from pretty print so other child classes can
         overload it to add extra information to the print.
         """
         # This might be for pretty printing but it is the ugliest code in the
@@ -349,7 +349,7 @@ class ScopeContents:
         control_scope = control_tree.children[1]
         self._add_control_scope(control_scope)
         if len(control_tree.children) > 2:
-            # If we are here then the if statment had an else
+            # If we are here then the if statement had an else
             control_scope = control_tree.children[3]
             self._add_control_scope(control_scope)
 
@@ -368,7 +368,7 @@ class ScopeContents:
     def _parse_header(self, header_tree, no_name=False):
         """
         This is used to parse the function header for both
-        definitions and calls, the argment lists are returned and
+        definitions and calls, the argument lists are returned and
         passd to either parse_def_args or parse_call_args
         """
         if no_name:
@@ -451,7 +451,7 @@ class ScopeContents:
 
         return assigned_arguments
 
-    def propogate_defs_and_use(self, var_defs, mod_defs, func_defs):
+    def propagate_defs_and_use(self, var_defs, mod_defs, func_defs):
         """
         This should be called from the parent scope. The inputs are
         the variables, modules, and functions defined by the parent
@@ -471,7 +471,7 @@ class ScopeContents:
         all_func_use = copy(self._used_functions)
 
         for scope in self._internal_scopes:
-            [var_use, mod_use, func_use] = scope.propogate_defs_and_use(
+            [var_use, mod_use, func_use] = scope.propagate_defs_and_use(
                 all_var_defs, all_mod_defs, all_func_defs
             )
             all_var_use += var_use
@@ -514,7 +514,7 @@ class ScopeContents:
 
     def _check_overwrite_mod(self, mod_defs):
         """
-        Check if module defintion overwritten in this scope
+        Check if module definition overwritten in this scope
         """
         for i, definition in enumerate(self._defined_modules):
             if definition in self._defined_modules[:i]:
@@ -609,7 +609,7 @@ class FunctionDefScope(ScopeContents):
     (etc) for the scope of a function definition.
     Making a whole class for this scope is perhaps overkill as
     functions are simply an expression. However this exists to be
-    future-proof (if OpenSCAD introduce multi line functons) and consistent.
+    future-proof (if OpenSCAD introduce multi line functions) and consistent.
     """
 
     def __init__(self, tree, parent, preassigned_vars):
@@ -648,8 +648,8 @@ class ModuleCallScope(ScopeContents):
 class ControlScope(ScopeContents):
     """
     This is a child class of ScopeContents. It holds the defined and used variables
-    moduled and functions for the scope inside a flow control statment. This is used
-    for the scopes of both `if` and `else` (seperate ControlScope for each) as well as
+    moduled and functions for the scope inside a flow control statement. This is used
+    for the scopes of both `if` and `else` (separate ControlScope for each) as well as
     `for`, `intersection_for`, `assign`, and `let`.
     """
 
@@ -662,13 +662,13 @@ class ControlScope(ScopeContents):
 class SequentialControlScope(ControlScope):
     """
     This is a child class of ScopeContents. It is used for `for` and `let` as it allows
-    assignments to be used in later asignments as such it has to parse each assignment
+    assignments to be used in later assignments as such it has to parse each assignment
     sequentially within the scope.
     """
 
     def __init__(self, tree, parent):
-        # Note that because let expressions read each assigment in order they
-        # the varibale are not preassinged they are treated as part of the scope
+        # Note that because let expressions read each assignment in order they
+        # the variable are not preassinged they are treated as part of the scope
         super().__init__(tree, parent, preassigned_vars=None)
 
     def _parse_scope(self, overload_tree=None):
@@ -689,8 +689,8 @@ class ExprScope(ScopeContents):
     """
 
     def __init__(self, tree, parent):
-        # Note that because let expressions read each assigment in order they
-        # the varibale are not preassinged they are treated as part of the scope
+        # Note that because let expressions read each assignment in order they
+        # the variable are not preassinged they are treated as part of the scope
         super().__init__(tree, parent, top_level=False, preassigned_vars=None)
 
     def _parse_scope(self, overload_tree=None):
@@ -698,8 +698,8 @@ class ExprScope(ScopeContents):
             "ExprScope should be subclassed and must implement _parse_scope"
         )
 
-    def _parse_expr_assignment_list(self, assigment_list):
-        for assignment in assigment_list:
+    def _parse_expr_assignment_list(self, assignment_list):
+        for assignment in assignment_list:
             self._parse_assignment(assignment)
 
     def _parse_expression(self, expr):
@@ -725,8 +725,8 @@ class LetExprScope(ExprScope):
         children should be the list of assignments and then the actual final expression.
         """
 
-        assigment_list = self._tree.children[0].children
-        self._parse_expr_assignment_list(assigment_list)
+        assignment_list = self._tree.children[0].children
+        self._parse_expr_assignment_list(assignment_list)
         final_expr = self._tree.children[1]
         self._parse_expression(final_expr)
 
@@ -743,8 +743,8 @@ class ForExprScope(ExprScope):
         and then the actual final expression.
         """
 
-        assigment_list = self._tree.children[0].children
-        self._parse_expr_assignment_list(assigment_list)
+        assignment_list = self._tree.children[0].children
+        self._parse_expr_assignment_list(assignment_list)
         final_expr = self._tree.children[1]
         self._parse_expression(final_expr)
 
@@ -760,26 +760,26 @@ class CStyleForExprScope(ExprScope):
 
     def _parse_scope(self, overload_tree=None):
         """
-        Parses the for expression. The two children should be the c-style for loop asignment and
+        Parses the for expression. The two children should be the c-style for loop assignment and
         then the actual final expression.
         """
 
         c_style_assignment = self._tree.children[0]
-        initial_asignment_list = c_style_assignment.children[0].children
+        initial_assignment_list = c_style_assignment.children[0].children
         end_condition = c_style_assignment.children[1]
-        iterater_scope = CStyleForIterScope(c_style_assignment.children[2], self)
+        iterator_scope = CStyleForIterScope(c_style_assignment.children[2], self)
 
-        self._parse_expr_assignment_list(initial_asignment_list)
+        self._parse_expr_assignment_list(initial_assignment_list)
         self._parse_expression(end_condition)
 
         final_expr = self._tree.children[1]
         self._parse_expression(final_expr)
-        self._internal_scopes.append(iterater_scope)
+        self._internal_scopes.append(iterator_scope)
 
 
 class CStyleForIterScope(ExprScope):
     """
-    The iter schope for CStyleForExprScope. This only handles the iterator assigments
+    The iter schope for CStyleForExprScope. This only handles the iterator assignments
     """
 
     def __init__(self, tree, parent):
@@ -842,8 +842,8 @@ class ListCompScope(ScopeContents):
     """
 
     def __init__(self, tree, parent):
-        # Note that because let expressions read each assigment in order they
-        # the varibale are not preassinged they are treated as part of the scope
+        # Note that because let expressions read each assignment in order they
+        # the variable are not preassinged they are treated as part of the scope
         super().__init__(tree, parent, top_level=False, preassigned_vars=None)
 
     def _parse_scope(self, overload_tree=None):

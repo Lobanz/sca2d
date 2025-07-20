@@ -18,7 +18,7 @@ from sca2d.scadclasses import (
 )
 from sca2d.messages import Message
 from sca2d.definitions import SCAD_VARS, SCAD_MODS, SCAD_FUNCS, CustomArgDef
-from sca2d.patterns import GOBAL_PATTERN
+from sca2d.patterns import GLOBAL_PATTERN
 
 
 class OuterScope(ScopeContents):
@@ -30,7 +30,7 @@ class OuterScope(ScopeContents):
     analysed.
 
     To finish the SCAD2D analysis run OuterScope.analyse_tree this will create
-    or find OuterScope objects fo all included files and then run the final tests
+    or find OuterScope objects for all included files and then run the final tests
     on all internal scopes.
     """
 
@@ -126,7 +126,7 @@ class OuterScope(ScopeContents):
         matches = re.finditer(
             r"/\*(?:.|\n)*?\*/|//.*|( $)", self._scad_code, re.MULTILINE
         )
-        # Get only whitepace matches
+        # Get only whitespace matches
         matches = [match_obj for match_obj in matches if match_obj.group(1) is not None]
         for match_obj in matches:
             line, col = self.get_line_and_column(match_obj.start())
@@ -160,7 +160,7 @@ class OuterScope(ScopeContents):
     def analyse_tree(self, analyser):
         """
         Perform analysis of the full tree and sub-scopes. The analyser is taken
-        as an input to analyse inlcuded or used files. The entire tree as already been
+        as an input to analyse included or used files. The entire tree as already been
         processed into scope objects on creation of this object. This function runs
         further analysis such as checking for valid syntax that does not meet the linters
         rules.
@@ -172,7 +172,7 @@ class OuterScope(ScopeContents):
         self._check_pointless_scope()
         self._check_complexity()
         self._check_invalid_attributes()
-        self._check_defintions(analyser)
+        self._check_definitions(analyser)
         self._check_globals()
         self._check_whitespace()
 
@@ -184,20 +184,20 @@ class OuterScope(ScopeContents):
         if n_globals > 3:
             self._record_message("I1002", self.tree, [n_globals])
         for var in global_definitions:
-            global_match = re.match(GOBAL_PATTERN, var.name)
+            global_match = re.match(GLOBAL_PATTERN, var.name)
             if global_match is None:
                 self._record_message("I3001", var.tree, [var.name])
 
-    def _check_defintions(self, analyser):
-        defs_and_msgs = BUILT_IN_SCOPE.get_external_defintions(analyser)
+    def _check_definitions(self, analyser):
+        defs_and_msgs = BUILT_IN_SCOPE.get_external_definitions(analyser)
         all_def_var = copy(defs_and_msgs[0])
         all_def_mod = copy(defs_and_msgs[1])
         all_def_func = copy(defs_and_msgs[2])
 
         # To get the definitions from use and included files we run the same import
-        # as any other file including this file with an include statment. We just
+        # as any other file including this file with an include statement. We just
         # do not count the definitions from this file.
-        defs_and_msgs = self.get_external_defintions(analyser, root_file=True)
+        defs_and_msgs = self.get_external_definitions(analyser, root_file=True)
         all_def_var += defs_and_msgs[0]
         all_def_mod += defs_and_msgs[1]
         all_def_func += defs_and_msgs[2]
@@ -206,7 +206,7 @@ class OuterScope(ScopeContents):
             self.messages.append(message)
 
         self._check_duplicate_external_defs(all_def_var, all_def_mod, all_def_func)
-        all_uses = self.propogate_defs_and_use(all_def_var, all_def_mod, all_def_func)
+        all_uses = self.propagate_defs_and_use(all_def_var, all_def_mod, all_def_func)
         self._check_if_external_files_needed(analyser, defs_and_msgs[:3], all_uses)
 
     def _check_if_external_files_needed(self, analyser, all_defs, all_uses):
@@ -250,12 +250,12 @@ class OuterScope(ScopeContents):
                         continue
         return file_needed
 
-    def get_external_defintions(
+    def get_external_definitions(
         self, analyser, breadcrumbs=None, root_file=False, inc_only=False
     ):
         """
         The definitions passed onto a file that when this file is included with and
-        include statment. Count own should only be false when this is being called
+        include statement. Count own should only be false when this is being called
         from itself.
         """
         breadcrumbs, message = self._check_and_append_breadcrumbs(breadcrumbs)
@@ -310,10 +310,10 @@ class OuterScope(ScopeContents):
             message = None
         return breadcrumbs, message
 
-    def get_use_defintions(self):
+    def get_use_definitions(self):
         """
         The definitions passed onto a file that when this file is used with a
-        `use` statment.
+        `use` statement.
         """
         return self._defined_modules, self._defined_functions
 
@@ -392,7 +392,7 @@ def _loop_over_external_files(file_list, analyser, breadcrumbs, inc_only):
             err_breadcrumbs = copy(breadcrumbs)
             err_breadcrumbs.append(file_ref.filename)
             message = file_scope
-            # Overwrite the dummy mesage tree with the tree of calling statment
+            # Overwrite the dummy message tree with the tree of calling statement
             if message.code == "F0001":
                 args = [file_ref.filename, message.args[0], " > ".join(err_breadcrumbs)]
                 message = Message(file_scope.filename, "E3001", file_ref.tree, args)
@@ -401,11 +401,11 @@ def _loop_over_external_files(file_list, analyser, breadcrumbs, inc_only):
                 message = Message(file_scope.filename, "E3002", file_ref.tree, args)
             all_defs_and_msgs[3].append(message)
             continue
-        defs_and_msgs = file_scope.get_external_defintions(
+        defs_and_msgs = file_scope.get_external_definitions(
             analyser, breadcrumbs, inc_only=inc_only
         )
         for message in defs_and_msgs[3]:
-            # Also overwrite tree with calling statment for any messages raise before.
+            # Also overwrite tree with calling statement for any messages raise before.
             message.tree = file_ref.tree
             message.filename = file_scope.filename
         # Concatenate the variable, module and function definition lists
@@ -416,7 +416,7 @@ def _loop_over_external_files(file_list, analyser, breadcrumbs, inc_only):
 class NonFileOuterScope(OuterScope):
     """
     This is a child class of OuterScope. It is used so that a code block rather
-    than a file can be analysed. Include and Use statments will look in the working
+    than a file can be analysed. Include and Use statements will look in the working
     directory.
     """
 
@@ -427,7 +427,7 @@ class NonFileOuterScope(OuterScope):
 
 class BuiltInScope(OuterScope):
     """
-    A dummy scope for built in defintions
+    A dummy scope for built in definitions
     """
 
     def __init__(self):
@@ -448,7 +448,10 @@ class BuiltInScope(OuterScope):
         for scad_mod in SCAD_MODS:
             tree = DummyTree()
             module = ModuleDef(
-                name=scad_mod[0], arg_defintion=UndefinedArgDef(), tree=tree, scope=self
+                name=scad_mod[0],
+                arg_definition=UndefinedArgDef(),
+                tree=tree,
+                scope=self,
             )
             self._defined_modules.append(module)
 
@@ -457,7 +460,7 @@ class BuiltInScope(OuterScope):
             tree = DummyTree()
             function = FunctionDef(
                 name=scad_func[0],
-                arg_defintion=UndefinedArgDef(),
+                arg_definition=UndefinedArgDef(),
                 tree=tree,
                 scope=self,
             )

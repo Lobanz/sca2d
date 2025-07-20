@@ -18,7 +18,7 @@ def _parse_ignore_arg(ignore_str):
 
 def parse_args(cli_arguments=None):
     """
-    This sets up the argumant parsing using the argparse module. It will automatically
+    This sets up the argument parsing using the argparse module. It will automatically
     create a help message describing all options. Run `sca2d -h` in your terminal to see
     this description.
     """

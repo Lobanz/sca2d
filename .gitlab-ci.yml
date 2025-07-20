@@ -19,6 +19,12 @@ ruff-lint:
   script:
     - ruff check
 
+spelling:
+  stage: analysis
+  extends: .python
+  script:
+    - codespell .
+
 ruff-format:
   stage: analysis
   extends: .python

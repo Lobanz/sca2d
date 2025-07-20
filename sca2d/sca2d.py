@@ -143,7 +143,7 @@ class Analyser:
         Returns the OuterScope for a given file. Will parse it only if it has not already been
         parsed.
         The input can either be a string containing the file path or a UseIncStatment object
-        created when a scad file parses a use or include statment.
+        created when a scad file parses a use or include statement.
         """
         if isinstance(file_reference, str):
             filename = file_reference

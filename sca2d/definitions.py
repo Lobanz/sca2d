@@ -1,5 +1,5 @@
 """
-This module contains openscad built-in defintions
+This module contains openscad built-in definitions
 """
 
 SCAD_VARS = [
@@ -18,7 +18,7 @@ SCAD_VARS = [
 
 class CustomArgDef:
     """
-    Class to represent the custom argument defitions of some
+    Class to represent the custom argument definitions of some
     built-in module and functions.
     """
 
@@ -115,8 +115,8 @@ SCAD_FUNCS = [
     ("sqrt", 1, 0),
     ("exp", 1, 0),
     ("rands", 4, 1),  # karg=seed
-    ("min", 0, 0),  # Can accept infinite number of args, cant be empty
-    ("max", 0, 0),  # Can accept infinite number of args, cant be empty
+    ("min", 0, 0),  # Can accept infinite number of args, can't be empty
+    ("max", 0, 0),  # Can accept infinite number of args, can't be empty
     ("norm", 1, 0),
     ("cross", 2, 0),
 ]

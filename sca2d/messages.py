@@ -207,7 +207,7 @@ class Message:
 
 MESSAGES = {
     "F0001": (
-        "Cannot read file due to syntax error:%s\nIf you belive"
+        "Cannot read file due to syntax error:%s\nIf you believe"
         " this is a bug in SCA2D please report it to us.\n"
     ),
     "F0002": "Cannot open file.",
@@ -222,7 +222,7 @@ MESSAGES = {
     "E2003": "Function `%s` used but never defined.",
     "E2004": "Attribute style indexing can only use `.x`, `.y` or `.z`",
     "E3001": (
-        "Cannot read file `%s` due to syntax error:%s\n[%s]\nIf you belive"
+        "Cannot read file `%s` due to syntax error:%s\n[%s]\nIf you believe"
         " this is a bug in SCA2D please report it to us."
     ),
     "E3002": "Cannot open file `%s`.\n[%s]",
