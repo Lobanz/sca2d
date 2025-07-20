@@ -4,6 +4,7 @@
 
 * Library path fixes for Windows
 * Add new check for whitespace preceding a module or function definition
+* Move to pyproject.toml
 
 ## v0.2.2
 
