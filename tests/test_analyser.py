@@ -113,6 +113,7 @@ class AnalyserTestCase(unittest.TestCase):
             "echo([if (1==2) 3 else 5]);",
             "echo([for (a = 0, b = a+1;b < 1000;x = a + b, a = b, b = x) a]);",
             "echo([for (i = [1,2]) let(j = i*2) j*i ]);",
+            'echo([for (i = [0:20]) if (i%3==1) "a" else "b"]);',
         ]
 
         for snippet in snippets:
@@ -121,6 +122,21 @@ class AnalyserTestCase(unittest.TestCase):
             )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
+
+    def test_list_comp_else_without_expr(self):
+        """Check an error is thrown if a list comprehension else has no expression"""
+        snippets = [
+            "echo([if (1==2) 3 else]);",
+            'echo([for (i = [0:20]) if (i%3==1) "a" else]);',
+        ]
+
+        for snippet in snippets:
+            success, messages = self.analyser.analyse_code(
+                snippet, ignore_list=["I1001", "I1002", "I3001"]
+            )
+            self.assertEqual(success, 1)
+            self.assertEqual(len(messages), 1)
+            self.assertEqual(messages[0].code, "E3004")
 
     def test_function_definition(self):
         """Test function definitions work correctly"""
