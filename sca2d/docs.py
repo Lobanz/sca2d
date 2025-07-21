@@ -52,7 +52,8 @@ class Documentation:
         rel_root, doc_paths = self._all_paths_rel_to(scad_file)
         html = template.render(
             project_title=None,
-            page_title=to_breakable_html(file_title),
+            page_title=file_title,
+            breakable_page_title=to_breakable_html(file_title),
             rel_root=rel_root,
             doc_paths=doc_paths,
             style=self._pygments_formatter.get_style_defs(),
@@ -231,6 +232,7 @@ def remove_following_indentation(md):
         if line.startswith("    "):
             lines[i] = line[4:]
     return "\n".join(lines)
+
 
 def to_breakable_html(string):
     """Return a string that has <wbr> tags after every underscore, hyphen and /."""
