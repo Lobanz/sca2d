@@ -18,9 +18,10 @@ API_DIR = "api"
 
 
 class Documentation:
-    def __init__(self, analyser, scad_files):
+    def __init__(self, analyser, scad_files, args):
         self.analyser = analyser
         self.scad_files = scad_files
+        self.project_title = args.project
         self._out_dir = "scad_docs"
         self._api_dir = os.path.join(self._out_dir, API_DIR)
         self._pygments_lexer = get_lexer_by_name("openscad")
@@ -46,7 +47,7 @@ class Documentation:
         template = self._jinja_env.get_template("index.html.jinja")
         file_title = "API Index"
         html = template.render(
-            project_title=None,
+            project_title=self.project_title,
             page_title=file_title,
             breakable_page_title=to_breakable_html(file_title),
             rel_root=".",
@@ -66,7 +67,7 @@ class Documentation:
         template = self._jinja_env.get_template("apidocs_page.html.jinja")
         rel_root, doc_paths = self._all_paths_rel_to(scad_file)
         html = template.render(
-            project_title=None,
+            project_title=self.project_title,
             page_title=file_title,
             breakable_page_title=to_breakable_html(file_title),
             rel_root=rel_root,

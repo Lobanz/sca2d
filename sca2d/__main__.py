@@ -49,6 +49,12 @@ def parse_args(cli_arguments=None):
         "--docs", help=("Generate documentation after linting."), action="store_true"
     )
     parser.add_argument(
+        "--project",
+        type=str,
+        default=None,
+        help="Project title (used only when --docs is specified)",
+    )
+    parser.add_argument(
         "--verbose", help=("Put SCA2D into verbose mode."), action="store_true"
     )
     parser.add_argument(
@@ -104,7 +110,7 @@ def _run_on_dir(args, analyser):
         parsed = parsed and file_parsed
         all_messages += file_messages
     if args.docs:
-        documentation = Documentation(analyser, scad_files)
+        documentation = Documentation(analyser, scad_files, args)
         documentation.build()
     return [parsed, all_messages]
 
