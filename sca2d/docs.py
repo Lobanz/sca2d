@@ -2,6 +2,7 @@
 
 import os
 import shutil
+import posixpath
 
 from lark.lexer import Token
 from pygments import highlight
@@ -19,7 +20,7 @@ class Documentation:
         self.analyser = analyser
         self.scad_files = scad_files
         self._out_dir = "scad_docs"
-        self._scad_dir = os.path.join(self._out_dir, "scad")
+        self._api_dir = os.path.join(self._out_dir, "api")
         self._pygments_lexer = get_lexer_by_name("openscad")
         self._pygments_formatter = HtmlFormatter(cssclass="source")
         self._pygments_inline_formatter = HtmlFormatter(cssclass="source", nowrap=True)
@@ -35,24 +36,32 @@ class Documentation:
         self._create_docs()
 
     def _prepare_dirs(self):
-        if os.path.isdir(self._scad_dir):
-            shutil.rmtree(self._scad_dir)
-        os.makedirs(self._scad_dir)
+        if os.path.isdir(self._api_dir):
+            shutil.rmtree(self._api_dir)
+        os.makedirs(self._api_dir)
 
     def _create_docs(self):
         for scad_file in self.scad_files:
-            out_path = self._get_scad_out_path(scad_file)
             scope = self.analyser.get_scope_from_file(scad_file)
-            self._write_file_docs(scope, out_path)
+            self._write_file_docs(scope, scad_file)
 
-    def _write_file_docs(self, scope, out_path):
+    def _write_file_docs(self, scope, scad_file):
+        out_path = self._get_scad_out_path(scad_file)
+        file_title = self._get_rel_path(scad_file)
         template = self._jinja_env.get_template("apidocs_page.html.jinja")
+        rel_root, doc_paths = self._all_paths_rel_to(scad_file)
         html = template.render(
-            page_title=os.path.basename(out_path),
+            project_title=None,
+            page_title=to_breakable_html(file_title),
+            rel_root=rel_root,
+            doc_paths=doc_paths,
             style=self._pygments_formatter.get_style_defs(),
             file_docs=self._format_docs(scope.docs, for_file=True),
             definitions=self._definition_data(scope),
         )
+        dir_path = os.path.dirname(out_path)
+        if not os.path.isdir(dir_path):
+            os.makedirs(dir_path)
         with open(out_path, "w", encoding="utf-8") as html_file:
             html_file.write(html)
 
@@ -61,6 +70,8 @@ class Documentation:
         for definition in scope.definitions:
             definition_data.append(
                 {
+                    "id": definition.name,
+                    "breakable_id": to_breakable_html(definition.name),
                     "signature": self._highlighted_definition(definition, scope),
                     "docs": self._format_docs(definition.docs),
                     "source": self._highlighted_source(definition, scope),
@@ -129,10 +140,31 @@ class Documentation:
         as_text = utilities.get_text_from_tree(scope.scad_code, definition.tree)
         return highlight(as_text, self._pygments_lexer, self._pygments_formatter)
 
+    def _get_rel_path(self, input_path):
+        return os.path.relpath(input_path, self._source_root)
+
     def _get_scad_out_path(self, input_path):
         rel_path = os.path.relpath(input_path, self._source_root)
         out_rel_path = os.path.splitext(rel_path)[0] + ".html"
-        return os.path.join(self._scad_dir, out_rel_path)
+        return os.path.join(self._api_dir, out_rel_path)
+
+    def _all_paths_rel_to(self, input_path):
+        """Return posixpaths for URL use."""
+        dir_path = os.path.dirname(input_path)
+        rel_root = posixpath.normpath(os.path.relpath(self._source_root, dir_path))
+        files = []
+        for scad_file in self.scad_files:
+            html_file = os.path.splitext(scad_file)[0] + ".html"
+            rel_html_file = os.path.relpath(html_file, dir_path)
+            ident = self._get_rel_path(scad_file)
+            files.append(
+                {
+                    "id": ident,
+                    "breakable_id": to_breakable_html(ident),
+                    "url": posixpath.normpath(rel_html_file),
+                }
+            )
+        return rel_root, files
 
     def _get_root(self):
         split_files = [fpath.split(os.sep) for fpath in self.scad_files]
@@ -199,3 +231,7 @@ def remove_following_indentation(md):
         if line.startswith("    "):
             lines[i] = line[4:]
     return "\n".join(lines)
+
+def to_breakable_html(string):
+    """Return a string that has <wbr> tags after every underscore, hyphen and /."""
+    return string.replace("_", "_<wbr>").replace("-", "-<wbr>").replace("/", "/<wbr>")

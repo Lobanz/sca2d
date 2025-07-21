@@ -6,9 +6,38 @@
   <style>{{  style }}</style>
 </head>
 <body>
-  <div id="content">
+  <input type="checkbox" id="nav-toggle" hidden>
+
+  <label for="nav-toggle" class="menu-icon"></label>
+
+  <nav class="sidebar">
+    <h2>{{ page_title }}</h2>
+    <ul>
+      {% for definition in definitions %}
+      <li><a href="#{{ definition.id }}">{{ definition.breakable_id }}</a></li>
+      {% endfor %}
+    </ul>
+    <h2>
+    {% if project_title is none %}
+    .scad files
+    {% else %}
+    {{ project_title }}
+    {% endif %}
+    </h2>
+    <ul>
+      {% for doc_path in doc_paths %}
+      <li><a href="{{ doc_path.url }}">{{ doc_path.breakable_id }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  <main id="content">
     <div class="title">
-      <h1>{{ page_title }}</h1>
+      {% if project_title is none %}  
+        <h1>{{ page_title }}</h1>
+      {% else %}
+        <h1>{{ project_title }} OpenSCAD docs</h1>
+        <h2>{{ page_title }}</h2>
+      {% endif %}
     </div>
     <div class="file-docs">
       {{ file_docs }}
@@ -27,6 +56,6 @@
       </div>
     </div>
     {% endfor %}
-  </div>
+  </main>
 </body>
 </html>

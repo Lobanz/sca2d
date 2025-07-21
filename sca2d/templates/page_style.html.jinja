@@ -1,4 +1,15 @@
 <style>
+
+  :root {
+    --sidebar-width: 220px;
+    --sidebar-color: #ddd;
+    --sidebar-highlight: #bbb;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
   body {
     margin: 0;
     font-family: sans-serif;
@@ -12,11 +23,64 @@
     max-width: 1000px;
     padding: 2rem;
     box-sizing: border-box;
+    margin-left: var(--sidebar-width);
   }
+
+  .menu-icon {
+    display: none;
+    font-size: 2rem;
+    padding: 1rem;
+    cursor: pointer;
+    background: var(--sidebar-color);
+    color: #333;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1001;
+  }
+
+  .sidebar {
+    background-color: var(--sidebar-color);
+    color: #333;
+    width: var(--sidebar-width);
+    padding-top: 4rem;
+    padding-left: 1rem;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    transition: transform 0.3s ease-in-out;
+    z-index: 1000;
+  }
+
+  .sidebar ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .sidebar ul li a {
+    display: block;
+    padding: 1rem;
+    color: #333;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .sidebar ul li a:hover {
+    background-color: var(--sidebar-highlight);
+  }
+
 
   .title h1 {
     text-align: center;
     font-size: 2.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .title h2 {
+    text-align: center;
+    font-size: 2rem;
     margin-bottom: 2rem;
   }
 
@@ -92,7 +156,32 @@
     padding-right: 1ex;
   }
 
-  @media (max-width: 600px) {
+  @media (max-width: 800px) {
+    .menu-icon {
+      display: block;
+    }
+
+    .sidebar {
+      transform: translateX(-100%);
+    }
+
+    #nav-toggle:checked ~ .sidebar {
+      transform: translateX(0);
+    }
+
+    #nav-toggle:checked + .menu-icon::before {
+      content: "\2715";
+    }
+
+    .menu-icon::before {
+      content: "\2630";
+    }
+
+    #content {
+      margin-left: 0;
+      padding: 1.5rem;
+    }
+
     .definition-head {
       font-size: 1.1rem;
       padding: 0.8rem;
