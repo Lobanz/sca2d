@@ -29,6 +29,8 @@ ASSERT_REGEX = re.compile(
     re.MULTILINE,
 )
 
+SCAD_BLOCK_REGEX = re.compile(r"^(```\s*scad\s*\n(.*?)^```$)", re.MULTILINE | re.DOTALL)
+
 
 def is_empty_arg(tree):
     """

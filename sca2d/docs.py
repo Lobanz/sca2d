@@ -100,12 +100,14 @@ class Documentation:
         if docs is None:
             return ""
         if not for_file:
-            docs = self._replace_definitions(docs)
+            docs = self._replace_param_defs(docs)
             docs = self._replace_returns(docs)
             docs = self._replace_asserts(docs)
+
+        docs = self._replace_scad_blocks(docs)
         return markdown(docs, extensions=self._md_ext)
 
-    def _replace_definitions(self, docs):
+    def _replace_param_defs(self, docs):
         matches = utilities.PARAM_REGEX.findall(docs)
         for match in matches:
             # strip out trailing new lines
@@ -147,6 +149,15 @@ class Documentation:
             arg_html = markdown(arg_md, extensions=self._md_ext)
             def_html = f'<div class="assert-info">{arg_html}</div>'
             docs = docs.replace(initial_str, def_html)
+        return docs
+
+    def _replace_scad_blocks(self, docs):
+        matches = utilities.SCAD_BLOCK_REGEX.findall(docs)
+        for match in matches:
+            html_scad = highlight(
+                match[1], self._pygments_lexer, self._pygments_formatter
+            )
+            docs = docs.replace(match[0], html_scad)
         return docs
 
     def _highlighted_definition(self, definition, scope):

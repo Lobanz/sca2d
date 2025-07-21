@@ -31,6 +31,14 @@ module foo(width=17, height=22){
 :assert repeat>0: Will error if repeat isn't greater than zero.
 
 It would be good to add better examples.
+
+#### Example
+
+```scad
+// This will shout
+shout("OH NO IT WON'T", 3);
+// Oh, yes it will.
+```
 */
 module shout(msg="ARRR", repeat=1){
     assert(repeat>0, "Must repeat at least once!");

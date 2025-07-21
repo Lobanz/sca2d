@@ -5,6 +5,17 @@ color("yellow"){
     cheese();
 }
 
+/*Create a hunk of cheese.
+
+The cheese has random holes. Sometimes it is more cheesy than others.
+
+:param r: The radius of the full wheel
+:param h: The height of the wheel.
+
+```3d
+cheese();
+```
+*/
 module cheese(r=100, h=50){
     difference(){
         cylinder(r=r, h=h);
