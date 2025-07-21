@@ -143,10 +143,13 @@ class OuterScope(ScopeContents):
             self._record_message("I0008", self.tree)
 
     def _set_definition_docstrings(self):
+        end_of_last = None
         for definition in self.definitions:
             missing_code = "I4002" if isinstance(definition, ModuleDef) else "I4003"
             code_before = utilities.get_text_range(
-                self.scad_code, None, [definition.tree.line, definition.tree.column]
+                self.scad_code,
+                end_of_last,
+                [definition.tree.line, definition.tree.column],
             )
             if not code_before:
                 self._record_message(missing_code, definition.tree, [definition.name])
@@ -157,6 +160,7 @@ class OuterScope(ScopeContents):
                     self._record_message("I0009", definition.tree)
             else:
                 self._record_message(missing_code, definition.tree, [definition.name])
+            end_of_last = [definition.tree.end_line, definition.tree.end_column]
 
     def _check_whitespace(self):
         self._check_trailing_whitespace()
