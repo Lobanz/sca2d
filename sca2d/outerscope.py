@@ -156,11 +156,25 @@ class OuterScope(ScopeContents):
             match = DEF_DOCSTRING_REGEX.search(code_before)
             if match:
                 definition.docs = match.group(1)
+                self._check_docstring(definition)
                 if match.group(2) != "\n":
                     self._record_message("I0009", definition.tree)
             else:
                 self._record_message(missing_code, definition.tree, [definition.name])
             end_of_last = [definition.tree.end_line, definition.tree.end_column]
+
+    def _check_docstring(self, definition):
+        params = utilities.PARAM_REGEX.findall(definition.docs)
+        doc_args = {param[1] for param in params}
+        def_args = {arg.name for arg in definition.arguments}
+        if doc_args != def_args:
+            self._record_message("I4004", definition.tree, (doc_args, def_args))
+        if isinstance(definition, FunctionDef):
+            n_returns = len(utilities.RETURN_REGEX.findall(definition.docs))
+            if n_returns == 0:
+                self._record_message("I4005", definition.tree)
+            if n_returns > 1:
+                self._record_message("I4006", definition.tree, (n_returns))
 
     def _check_whitespace(self):
         self._check_trailing_whitespace()
