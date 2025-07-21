@@ -28,7 +28,7 @@ class IgnoreTestCase(unittest.TestCase):
         )
         cls.test_file = "tests/scadfiles/lib_foobar.scad"
         cls.test_dir = "tests/scadfiles"
-        cls.test_dir_files = tuple(Path(cls.test_dir).glob("*.scad"))
+        cls.test_dir_files = tuple(Path(cls.test_dir).glob("**/*.scad"))
 
     @classmethod
     def tearDownClass(cls):

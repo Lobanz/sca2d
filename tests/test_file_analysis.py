@@ -49,6 +49,7 @@ class FileAnalysisTestCase(unittest.TestCase):
         filename = os.path.join(self.scadfile_path, "test_docs.scad")
         success, messages = self.analyser.analyse_file(filename)
         self.assertEqual(success, 1)
-        self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0].code, "I4002")
         self.assertIn("foo", messages[0].message)
+        self.assertEqual(messages[1].code, "W2007")
+        self.assertEqual(len(messages), 2)
