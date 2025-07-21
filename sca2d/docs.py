@@ -7,6 +7,8 @@ from lark.lexer import Token
 from pygments import highlight
 from pygments.lexers import get_lexer_by_name
 from pygments.formatters import HtmlFormatter
+from jinja2 import Environment, PackageLoader
+from markdown import markdown
 
 from sca2d import utilities
 from sca2d import scadclasses
@@ -20,7 +22,13 @@ class Documentation:
         self._scad_dir = os.path.join(self._out_dir, "scad")
         self._pygments_lexer = get_lexer_by_name("openscad")
         self._pygments_formatter = HtmlFormatter(cssclass="source")
+        self._pygments_inline_formatter = HtmlFormatter(cssclass="source", nowrap=True)
         self._source_root = self._get_root()
+        self._jinja_env = Environment(loader=PackageLoader("sca2d"))
+        self._md_ext = [
+            "markdown.extensions.attr_list",
+            "markdown.extensions.fenced_code",
+        ]
 
     def build(self):
         self._prepare_dirs()
@@ -38,23 +46,87 @@ class Documentation:
             self._write_file_docs(scope, out_path)
 
     def _write_file_docs(self, scope, out_path):
-        title = os.path.splitext(os.path.basename(out_path))[0]
-        style = "<style>" + self._pygments_formatter.get_style_defs() + "</style>"
+        template = self._jinja_env.get_template("apidocs_page.html.jinja")
+        html = template.render(
+            page_title=os.path.basename(out_path),
+            style=self._pygments_formatter.get_style_defs(),
+            file_docs=self._format_docs(scope.docs, for_file=True),
+            definitions=self._definition_data(scope),
+        )
         with open(out_path, "w", encoding="utf-8") as html_file:
-            html_file.write('<!DOCTYPE html><html lang="en">')
-            html_file.write(f"<head><title>{title}</title>{style}</head>")
-            html_file.write("<body>")
-            html_file.write(f"<h1>{title}</h1>")
-            if scope.docs is not None:
-                html_file.write(f"<p>{scope.docs}</p>")
-            for definition in scope.definitions:
-                html_file.write(self._highlighted_definition(definition, scope))
-                if definition.docs is not None:
-                    html_file.write(f"<p>{definition.docs}</p>")
-            html_file.write("</body></html>")
+            html_file.write(html)
+
+    def _definition_data(self, scope):
+        definition_data = []
+        for definition in scope.definitions:
+            definition_data.append(
+                {
+                    "signature": self._highlighted_definition(definition, scope),
+                    "docs": self._format_docs(definition.docs),
+                    "source": self._highlighted_source(definition, scope),
+                }
+            )
+        return definition_data
+
+    def _format_docs(self, docs, for_file=False):
+        if docs is None:
+            return ""
+        if not for_file:
+            docs = self._replace_definitions(docs)
+            docs = self._replace_returns(docs)
+            docs = self._replace_asserts(docs)
+        return markdown(docs, extensions=self._md_ext)
+
+    def _replace_definitions(self, docs):
+        matches = utilities.PARAM_REGEX.findall(docs)
+        for match in matches:
+            # strip out trailing new lines
+            initial_str = match[0].rstrip()
+            arg = match[1]
+            arg_info = remove_following_indentation(match[2])
+            # Add variable back to the markdown in a named HTML span
+            arg_md = f'<span class="arg-name">{arg}:</span>{arg_info}'
+            arg_html = markdown(arg_md, extensions=self._md_ext)
+            def_html = f'<div class="arg-definition">{arg_html}</div>'
+            docs = docs.replace(initial_str, def_html)
+        return docs
+
+    def _replace_returns(self, docs):
+        matches = utilities.RETURN_REGEX.findall(docs)
+        # There should only be one. SCA2D should warn if more, but will process all
+        for match in matches:
+            # strip out trailing new lines
+            initial_str = match[0].rstrip()
+            return_info = remove_following_indentation(match[1])
+            # Add variable back to the markdown in a named HTML span
+            arg_md = f'<span class="return-heading">Returns:</span>{return_info}'
+            arg_html = markdown(arg_md, extensions=self._md_ext)
+            def_html = f'<div class="return-info">{arg_html}</div>'
+            docs = docs.replace(initial_str, def_html)
+        return docs
+
+    def _replace_asserts(self, docs):
+        matches = utilities.ASSERT_REGEX.findall(docs)
+        for match in matches:
+            # strip out trailing new lines
+            initial_str = match[0].rstrip()
+            assertion = highlight(
+                match[1], self._pygments_lexer, self._pygments_inline_formatter
+            )
+            return_info = remove_following_indentation(match[2])
+            # Add variable back to the markdown in a named HTML span
+            arg_md = f'<span class="assert-heading">assert <span class="source">({assertion})</span>:</span>{return_info}'
+            arg_html = markdown(arg_md, extensions=self._md_ext)
+            def_html = f'<div class="assert-info">{arg_html}</div>'
+            docs = docs.replace(initial_str, def_html)
+        return docs
 
     def _highlighted_definition(self, definition, scope):
         as_text = format_def(definition, scope.scad_code)
+        return highlight(as_text, self._pygments_lexer, self._pygments_formatter)
+
+    def _highlighted_source(self, definition, scope):
+        as_text = utilities.get_text_from_tree(scope.scad_code, definition.tree)
         return highlight(as_text, self._pygments_lexer, self._pygments_formatter)
 
     def _get_scad_out_path(self, input_path):
@@ -112,3 +184,18 @@ def format_def(definition, scad):
     if len(formatted) > 99:
         formatted = start + "\n    " + ",\n    ".join(args) + "\n)"
     return formatted
+
+
+def remove_following_indentation(md):
+    """Remove indentations on lines following the first.
+
+    For parameter docstrings all lines after the first are empty or start with 4 spaces.
+    Remove these spaces so it can be parsed as markdown.
+    """
+    lines = md.split("\n")
+    for i, line in enumerate(lines):
+        if i == 0:
+            continue
+        if line.startswith("    "):
+            lines[i] = line[4:]
+    return "\n".join(lines)

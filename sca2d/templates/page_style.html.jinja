@@ -1,0 +1,109 @@
+<style>
+  body {
+    margin: 0;
+    font-family: sans-serif;
+    background-color: #f9f9f9;
+    display: flex;
+    justify-content: center;
+  }
+
+  #content {
+    width: 100%;
+    max-width: 1000px;
+    padding: 2rem;
+    box-sizing: border-box;
+  }
+
+  .title h1 {
+    text-align: center;
+    font-size: 2.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .file-docs {
+    font-size: 1.3rem;
+    background-color: #ffffff;
+    padding: 1rem 1.5rem;
+    margin-bottom: 2rem;
+    border-radius: 0.5rem;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+    color: #333;
+    line-height: 1.6;
+  }
+
+  .definition-block {
+    margin-bottom: 2rem;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    background-color: white;
+  }
+
+  .definition-head {
+    background-color: #feffad;
+    padding: .3rem;
+    font-size: 1.3rem;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .definition-head pre {
+    margin: 0;
+    padding: 1rem;
+    line-height: 1.1;
+    min-width: 100%;
+  }
+
+  .definition-docs {
+    padding: .6rem;
+    line-height: 1.6;
+    color: #333;
+  }
+
+  .source-view{
+    padding: .6rem;
+  }
+
+  .source-view summary{
+    font-size: small;
+    color: #22f;
+  }
+
+  .arg-definition, .assert-info, .return-info {
+    padding: .5rem;
+    
+  }
+
+  .arg-definition {
+    background-color: #ffffec;
+  }
+
+  .assert-info {
+    background-color: #ffecec;
+  }
+
+  .return-info {
+    background-color: #ecffec;
+  }
+
+  .arg-name, .assert-heading, .return-heading {
+    font-weight: bold;
+    font-size: 1.2rem;
+    padding-right: 1ex;
+  }
+
+  @media (max-width: 600px) {
+    .definition-head {
+      font-size: 1.1rem;
+      padding: 0.8rem;
+    }
+
+    .definition-docs {
+      padding: 0.8rem;
+    }
+
+    h1 {
+      font-size: 2rem;
+    }
+  }
+  </style>

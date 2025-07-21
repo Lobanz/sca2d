@@ -3,12 +3,31 @@ This contains a number of useful functions used by other modules.
 """
 
 import os
+import re
 from copy import copy
 import platform
 from lark.tree import Tree
 from sca2d.scadclasses import Variable
 
-# TODO split up utilities to avoid cyclic imports
+PARAM_REGEX = re.compile(
+    r"^(:param ([a-zA-Z0-9_$]+):\s*(.*(?:\n    .*|\n)*))",
+    re.MULTILINE,
+)
+"""Match for parameters.
+
+Group1: all
+Group2: var name
+Group3: Text
+"""
+
+RETURN_REGEX = re.compile(
+    r"^(:returns?:\s*(.*(?:\n    .*|\n)*))",
+    re.MULTILINE,
+)
+ASSERT_REGEX = re.compile(
+    r"^(:asserts? ([^\n:]+):\s*(.*(?:\n    .*|\n)*))",
+    re.MULTILINE,
+)
 
 
 def is_empty_arg(tree):
