@@ -806,7 +806,7 @@ class EachExprScope(ExprScope):
 
 class IfExprScope(ExprScope):
     """
-    This is a child class of ExprSope. It is used for `if` expressions in list comprehnsions.
+    This is a child class of ExprScope. It is used for `if` expressions in list comprehensions.
     """
 
     def _parse_scope(self, overload_tree=None):
@@ -817,13 +817,18 @@ class IfExprScope(ExprScope):
         self._parse_expression(conditional)
         self._parse_expression(if_chosen_expr)
         if len(self._tree.children) > 2:
+            # If the scope is longer than 2 elements it has an else. Element 2 is just
+            # the `else` token. So look at element [3] for the else scope.
+            if len(self._tree.children) == 3:
+                self._record_message("E3004", self._tree.children[2])
+                return
             scope = ElseExprScope(self._tree.children[3], self)
             self._internal_scopes.append(scope)
 
 
 class ElseExprScope(ExprScope):
     """
-    This is a child class of ExprSope. It is used for `else` expressions in list comprehnsions.
+    This is a child class of ExprScope. It is used for `else` expressions in list comprehensions.
     """
 
     def _parse_scope(self, overload_tree=None):
