@@ -144,30 +144,42 @@ class OuterScope(ScopeContents):
 
     def _set_definition_docstrings(self):
         end_of_last = None
-        for definition in self.definitions:
+        for i, definition in enumerate(self.definitions):
             missing_code = "I4002" if isinstance(definition, ModuleDef) else "I4003"
             code_before = utilities.get_text_range(
                 self.scad_code,
                 end_of_last,
                 [definition.tree.line, definition.tree.column],
             )
+            end_of_last = [definition.tree.end_line, definition.tree.end_column]
             if not code_before:
+                # No code before so no docstring.
                 self._record_message(missing_code, definition.tree, [definition.name])
+                # Continue as there is no need to perform a search.
+                continue
             match = DEF_DOCSTRING_REGEX.search(code_before)
             if match:
+                if i == 0 and match.group(1) == self._docs:
+                    # This definition is trying to use the module docstring!
+                    self._record_message("I4007", definition.tree)
+                    self._record_message(
+                        missing_code, definition.tree, [definition.name]
+                    )
                 definition.docs = match.group(1)
                 self._check_docstring(definition)
                 if match.group(2) != "\n":
                     self._record_message("I0009", definition.tree)
             else:
                 self._record_message(missing_code, definition.tree, [definition.name])
-            end_of_last = [definition.tree.end_line, definition.tree.end_column]
 
     def _check_docstring(self, definition):
         params = utilities.PARAM_REGEX.findall(definition.docs)
-        doc_args = {param[1] for param in params}
+        doc_args = [param[1] for param in params]
+        doc_args_set = set(doc_args)
+        if len(doc_args) != len(doc_args_set):
+            self._record_message("I4008", definition.tree)
         def_args = {arg.name for arg in definition.arguments}
-        if doc_args != def_args:
+        if doc_args_set != def_args:
             self._record_message("I4004", definition.tree, (doc_args, def_args))
         if isinstance(definition, FunctionDef):
             n_returns = len(utilities.RETURN_REGEX.findall(definition.docs))
