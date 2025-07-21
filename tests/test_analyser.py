@@ -146,7 +146,7 @@ class AnalyserTestCase(unittest.TestCase):
 
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(
-                snippet, ignore_list=["I1001", "I1002", "I3001"]
+                snippet, ignore_list=DOCS_IGNORE_LIST + ["I1001", "I1002", "I3001"]
             )
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 1)
