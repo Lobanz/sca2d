@@ -1,65 +1,21 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <title>{{ page_title }}</title>
-  {% include "page_style.html.jinja" %}
-  <style>{{  style }}</style>
-</head>
-<body>
-  <input type="checkbox" id="nav-toggle" hidden>
+{% extends "default.html.jinja" %}
 
-  <label for="nav-toggle" class="menu-icon"></label>
-
-  <nav class="sidebar">
-    <h2>{{ breakable_page_title }}</h2>
-    <ul>
-      {% for definition in definitions %}
-      <li><a href="#{{ definition.id }}">{{ definition.breakable_id }}</a></li>
-      {% endfor %}
-    </ul>
-    <h2>
-    {% if project_title is none %}
-    .scad files
-    {% else %}
-    {{ project_title }}
-    {% endif %}
-    </h2>
-    <ul>
-      {% for doc_path in doc_paths %}
-      {% if page_title ==  doc_path.id %}
-      <li class="active-nav"><a href="{{ doc_path.url }}">{{ doc_path.breakable_id }}</a></li>
-      {% else %}
-      <li><a href="{{ doc_path.url }}">{{ doc_path.breakable_id }}</a></li>
-      {% endif %}
-      {% endfor %}
-    </ul>
-  </nav>
-  <main id="content">
-    <div class="title">
-      {% if project_title is none %}  
-        <h1>{{ page_title }}</h1>
-      {% else %}
-        <h1>{{ project_title }} OpenSCAD docs</h1>
-        <h2>{{ page_title }}</h2>
-      {% endif %}
+{% block content %}
+<div class="file-docs">
+    {{ file_docs }}
+</div>
+{% for definition in definitions %}
+<div class="definition-block" id="{{ definition.id }}">
+    <div class="definition-head">
+    {{ definition.signature }}
     </div>
-    <div class="file-docs">
-      {{ file_docs }}
+    <details class="source-view">
+    <summary>[Source]</summary>
+    {{ definition.source }}
+    </details>
+    <div class="definition-docs">
+    {{ definition.docs }}
     </div>
-    {% for definition in definitions %}
-    <div class="definition-block" id="{{ definition.id }}">
-      <div class="definition-head">
-        {{ definition.signature }}
-      </div>
-      <details class="source-view">
-      <summary>[Source]</summary>
-      {{ definition.source }}
-      </details>
-      <div class="definition-docs">
-        {{ definition.docs }}
-      </div>
-    </div>
-    {% endfor %}
-  </main>
-</body>
-</html>
+</div>
+{% endfor %}
+{% endblock %}

@@ -14,13 +14,15 @@ from markdown import markdown
 from sca2d import utilities
 from sca2d import scadclasses
 
+API_DIR = "api"
+
 
 class Documentation:
     def __init__(self, analyser, scad_files):
         self.analyser = analyser
         self.scad_files = scad_files
         self._out_dir = "scad_docs"
-        self._api_dir = os.path.join(self._out_dir, "api")
+        self._api_dir = os.path.join(self._out_dir, API_DIR)
         self._pygments_lexer = get_lexer_by_name("openscad")
         self._pygments_formatter = HtmlFormatter(cssclass="source")
         self._pygments_inline_formatter = HtmlFormatter(cssclass="source", nowrap=True)
@@ -41,6 +43,19 @@ class Documentation:
         os.makedirs(self._api_dir)
 
     def _create_docs(self):
+        template = self._jinja_env.get_template("index.html.jinja")
+        file_title = "API Index"
+        html = template.render(
+            project_title=None,
+            page_title=file_title,
+            breakable_page_title=to_breakable_html(file_title),
+            rel_root=".",
+            doc_paths=self._all_files_rel_to_root(),
+            style=self._pygments_formatter.get_style_defs(),
+        )
+        index_path = os.path.join(self._out_dir, "index.html")
+        with open(index_path, "w", encoding="utf-8") as html_file:
+            html_file.write(html)
         for scad_file in self.scad_files:
             scope = self.analyser.get_scope_from_file(scad_file)
             self._write_file_docs(scope, scad_file)
@@ -150,9 +165,11 @@ class Documentation:
         return os.path.join(self._api_dir, out_rel_path)
 
     def _all_paths_rel_to(self, input_path):
-        """Return posixpaths for URL use."""
+        """Return posixpaths for URL use from the input page."""
         dir_path = os.path.dirname(input_path)
-        rel_root = posixpath.normpath(os.path.relpath(self._source_root, dir_path))
+        # Relative path to the api dir from this file.
+        api_root = posixpath.normpath(os.path.relpath(self._source_root, dir_path))
+        rel_root = posixpath.normpath(posixpath.join(api_root, ".."))
         files = []
         for scad_file in self.scad_files:
             html_file = os.path.splitext(scad_file)[0] + ".html"
@@ -166,6 +183,24 @@ class Documentation:
                 }
             )
         return rel_root, files
+
+    def _all_files_rel_to_root(self):
+        """Return posixpaths for URL use from the root docs dir."""
+        files = []
+        for scad_file in self.scad_files:
+            html_file = os.path.splitext(scad_file)[0] + ".html"
+            rel_html_file = os.path.join(
+                ".", API_DIR, os.path.relpath(html_file, self._source_root)
+            )
+            ident = self._get_rel_path(scad_file)
+            files.append(
+                {
+                    "id": ident,
+                    "breakable_id": to_breakable_html(ident),
+                    "url": posixpath.normpath(rel_html_file),
+                }
+            )
+        return files
 
     def _get_root(self):
         split_files = [fpath.split(os.sep) for fpath in self.scad_files]
