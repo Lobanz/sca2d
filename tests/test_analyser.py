@@ -394,3 +394,32 @@ class AnalyserTestCase(unittest.TestCase):
                 message_codes = [msg.code for msg in messages]
                 self.assertEqual(success, 1)
                 self.assertEqual(set(message_codes), set(codes))
+
+    def test_debug_modifier(self):
+        """Check for leading whitespace on module and function definitions.
+
+        Applies to top level definitions not scoped ones.
+        """
+
+        snippet_with_codes = [
+            ["cube([1,1,3]);cube([3,3,1]);", []],
+            ["!cube([1,1,3]);cube([3,3,1]);", ["I0003"]],
+            ["cube([1,1,3]);!cube([3,3,1]);", ["I0003"]],
+            ["cube([1,1,3]);*cube([3,3,1]);", ["I0003"]],
+            ["*cube([1,1,3]);cube([3,3,1]);", ["I0003"]],
+            ["#cube([1,1,3]);cube([3,3,1]);", ["I0003"]],
+            ["cube([1,1,3]);#cube([3,3,1]);", ["I0003"]],
+            [r"cube([1,1,3]);%cube([3,3,1]);", ["I0003"]],
+            [r"%cube([1,1,3]);cube([3,3,1]);", ["I0003"]],
+        ]
+
+        for snippet, codes in snippet_with_codes:
+            with self.subTest(msg=snippet):
+                success, messages = self.analyser.analyse_code(
+                    snippet, ignore_list=["I1001", "I1002", "I3001"]
+                )
+                message_codes = [msg.code for msg in messages]
+                self.assertEqual(success, 1)
+                self.assertEqual(
+                    set(message_codes), set(codes), f"Actual codes {message_codes}"
+                )
