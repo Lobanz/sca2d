@@ -200,10 +200,18 @@ class ScopeContents:
             elif child.data in ["include_statement", "use_statement"]:
                 self._parse_use_include(child)
             elif child.data == "modified_flow_or_mod_call":
-                self._record_message("I1003", child)
+                self._record_message("I0003", child)
                 self._parse_scope(child)
-            elif child.data in ["pointless_termination", "pointless_scoped_block"]:
-                # These are handled by the outer scope
+            elif child.data in [
+                "pointless_termination",
+                "pointless_scoped_block",
+                "disable",
+                "show_only",
+                "highlight",
+                "transparent",
+            ]:
+                # Pointless scopes and terminations are handled by the outer scope
+                # Modifiers are handled by the modified flow or mod call
                 pass
             else:
                 self._record_message("U0001", child, [child.data])
