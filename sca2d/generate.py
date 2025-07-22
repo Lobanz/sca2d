@@ -9,7 +9,22 @@ import re
 
 
 class ImageGenerator:
+    """A class for handling image generation.
+
+    This handles both creating SCAD files from source that can be generated into into
+    images, and generating images.
+    """
+
     def __init__(self, source_dir, docs_dir):
+        """Initialise the ImageGenerator with source and documentation directories.
+
+        * Set up environment variables and paths needed to generate images from OpenSCAD
+        code.
+        * Creates directories for example SCAD files and output assets.
+
+        :param source_dir: Root directory of the OpenSCAD source files
+        :param docs_dir: Output directory for generated documentation files
+        """
         self._docs_dir = docs_dir
         self._examples_dir = os.path.join(self._docs_dir, "_examples")
         self._assets_dir = os.path.join(self._docs_dir, "assets")
@@ -27,7 +42,7 @@ class ImageGenerator:
 
     @property
     def assets_dir(self):
-        """The directory assests are saved to for final documentation."""
+        """The directory path where generated image assets are saved."""
         return self._assets_dir
 
     @property
@@ -36,7 +51,7 @@ class ImageGenerator:
         return self._examples_dir
 
     def _setup_directories(self):
-        """Create the directories for example source and images."""
+        """Create output directories if they do not exist."""
         if not os.path.isdir(self._examples_dir):
             os.makedirs(self._examples_dir)
 
@@ -44,11 +59,16 @@ class ImageGenerator:
             os.makedirs(self._assets_dir)
 
     def gen_image_scad_file(self, code, ident, scad_source):
-        """Generate a scad file for a docstring image.
+        """Generate a SCAD source file from example code for image generation.
 
-        :param code: The scad code from the example in the docs.
-        :param ident: An identifier for this example within the source file
-        :param scad_source: The file where this example was defined.
+        Write the example SCAD code to a uniquely identified file referencing the
+        original source.
+
+        :param code: The SCAD code snippet extracted from documentation
+        :param ident: Unique identifier for the example within its source file
+        :param scad_source: Path to the original SCAD file defining the example
+
+        :returns: Identifier string for the generated SCAD file
         """
 
         source_wo_ext = os.path.splitext(scad_source)[0]
@@ -60,13 +80,30 @@ class ImageGenerator:
         return file_ident
 
     def ident_to_png_path(self, file_ident):
+        """Return the full path to the PNG image corresponding to a given identifier.
+
+        :param file_ident: Identifier string for the example
+
+        :returns: Path to the PNG image file
+        """
         return os.path.join(self._assets_dir, file_ident + ".png")
 
     def ident_to_scad_path(self, file_ident):
+        """Return the full path to the SCAD source file for a given identifier.
+
+        :param file_ident: Identifier string for the example
+
+        :returns: Path to the SCAD source file
+        """
         return os.path.join(self._examples_dir, file_ident + ".scad")
 
     def create_image(self, file_ident):
-        """Create a ping for the file with the given id."""
+        """Invoke OpenSCAD to generate a PNG image from the SCAD source file.
+
+        Run the OpenSCAD command line tool to render the SCAD file into a PNG image.
+
+        :param file_ident: Identifier string for the example SCAD file to render
+        """
         scad_path = self.ident_to_scad_path(file_ident)
         png_path = self.ident_to_png_path(file_ident)
 
