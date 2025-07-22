@@ -13,6 +13,7 @@ from markdown import markdown
 
 from sca2d import utilities
 from sca2d import scadclasses
+from sca2d.generate import ImageGenerator
 
 API_DIR = "api"
 
@@ -33,6 +34,16 @@ class Documentation:
             "markdown.extensions.attr_list",
             "markdown.extensions.fenced_code",
         ]
+        self._img_gen = ImageGenerator(self._source_root, self._out_dir)
+        self.images = []
+        # Track the current state of doc processing. Eventually may want to change
+        # To nested object.
+        self._state = {"active_file": None, "active_definition": None}
+
+    @property
+    def image_generator(self):
+        """The image generator object for the docs."""
+        return self._img_gen
 
     def build(self):
         self._prepare_dirs()
@@ -58,8 +69,10 @@ class Documentation:
         with open(index_path, "w", encoding="utf-8") as html_file:
             html_file.write(html)
         for scad_file in self.scad_files:
+            self._state["active_file"] = scad_file
             scope = self.analyser.get_scope_from_file(scad_file)
             self._write_file_docs(scope, scad_file)
+        self._state["active_file"] = None
 
     def _write_file_docs(self, scope, scad_file):
         out_path = self._get_scad_out_path(scad_file)
@@ -85,6 +98,7 @@ class Documentation:
     def _definition_data(self, scope):
         definition_data = []
         for definition in scope.definitions:
+            self._state["active_definition"] = definition.name
             definition_data.append(
                 {
                     "id": definition.name,
@@ -94,6 +108,7 @@ class Documentation:
                     "source": self._highlighted_source(definition, scope),
                 }
             )
+        self._state["active_definition"] = None
         return definition_data
 
     def _format_docs(self, docs, for_file=False):
@@ -153,12 +168,35 @@ class Documentation:
 
     def _replace_scad_blocks(self, docs):
         matches = utilities.SCAD_BLOCK_REGEX.findall(docs)
-        for match in matches:
+        for i, match in enumerate(matches):
             html_scad = highlight(
-                match[1], self._pygments_lexer, self._pygments_formatter
+                match[2], self._pygments_lexer, self._pygments_formatter
             )
+            if match[1] == "example":
+                img_md = self._generate_example(match, i)
+                html_scad += f"\n\n{img_md}"
             docs = docs.replace(match[0], html_scad)
         return docs
+
+    def _generate_example(self, match, example_index):
+        """Generate a scad file for an example and return the markdown for the image.
+
+        The image needs to be processed later.
+        """
+        scad_file = self._state["active_file"]
+        rel_source = self._get_rel_path(scad_file)
+        example_ident = self._state["active_definition"] + f"--{example_index}"
+        file_ident = self._img_gen.gen_image_scad_file(
+            match[2],
+            example_ident,
+            rel_source,
+        )
+        self.images.append(file_ident)
+        # The dir of this html file
+        html_dir = os.path.dirname(self._get_scad_out_path(scad_file))
+        png_path = self._img_gen.ident_to_png_path(file_ident)
+        png_rel_url = posixpath.normpath(posixpath.relpath(png_path, html_dir))
+        return f"![{example_ident}]({png_rel_url})"
 
     def _highlighted_definition(self, definition, scope):
         as_text = format_def(definition, scope.scad_code)
@@ -169,12 +207,23 @@ class Documentation:
         return highlight(as_text, self._pygments_lexer, self._pygments_formatter)
 
     def _get_rel_path(self, input_path):
+        """Return path relative to source root"""
         return os.path.relpath(input_path, self._source_root)
 
-    def _get_scad_out_path(self, input_path):
+    def _get_scad_out_path(self, input_path, absolute=True):
+        """Return path to the output html file for this scad file.
+
+        If absolute is false it is a path relative to the out_dir (not api_dir)
+        """
+        # Relative path to the input file in the root source dir
         rel_path = os.path.relpath(input_path, self._source_root)
-        out_rel_path = os.path.splitext(rel_path)[0] + ".html"
-        return os.path.join(self._api_dir, out_rel_path)
+        # Same path with extension changed to html (this file won't exist)
+        rel_path_html = os.path.splitext(rel_path)[0] + ".html"
+        # Abs path to html in the API dir of the docs
+        out_abs_path = os.path.join(self._api_dir, rel_path_html)
+        if absolute:
+            return out_abs_path
+        return os.path.relpath(out_abs_path, self._out_dir)
 
     def _all_paths_rel_to(self, input_path):
         """Return posixpaths for URL use from the input page."""

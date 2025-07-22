@@ -152,6 +152,11 @@ class Message:
         return "<sca2d.messages.Message " + self.pretty() + ">"
 
     @property
+    def fatal(self):
+        """True if this is a fatal error and the SCAD wasn't processed at all."""
+        return self.code.startswith("F")
+
+    @property
     def line(self):
         """
         The line in the code where the a check raised this message.

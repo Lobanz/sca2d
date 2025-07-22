@@ -6,7 +6,7 @@ It is using the new SCA2D docstring features which are designed to:
 * Be flexible and intuitive, allowing minimally structured documentation to render
 * Hint when more documentation is needed.
 
-It cannot yet handle previews.
+It can do basic example image generation too.
 */
 
 /*Not a docstring*/

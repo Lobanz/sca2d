@@ -12,7 +12,7 @@ The cheese has random holes. Sometimes it is more cheesy than others.
 :param r: The radius of the full wheel
 :param h: The height of the wheel.
 
-```3d
+```example
 cheese();
 ```
 */
