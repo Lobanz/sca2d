@@ -20,6 +20,9 @@ from sca2d.messages import Message
 from sca2d.definitions import SCAD_VARS, SCAD_MODS, SCAD_FUNCS, CustomArgDef
 from sca2d.patterns import GLOBAL_PATTERN
 
+FILE_DOCSTRING_REGEX = re.compile(r"^(\s*)\/\*(.*?)\*\/", re.DOTALL)
+DEF_DOCSTRING_REGEX = re.compile(r".*\/\*(.*?)\*\/(\s*)$", re.DOTALL)
+
 
 class OuterScope(ScopeContents):
     """
@@ -39,11 +42,13 @@ class OuterScope(ScopeContents):
         self._used_files = []
         self._included_files = []
         self._scad_code = scad_code
-        # process the scad code into self._file_contents (a list each line)
-        self._process_scad_code()
+        self._docs = None
+        # Find the position of each line ending
+        self._locate_line_endings()
         # This will begin parsing the tree for this file and all sub trees
         # See ScopeContents._parse_scope
         super().__init__(tree, None, top_level=True)
+        self._set_docstrings()
         # Disable warnings on unused methods, functions, or variables in outer scope run
         # after __init__ so it is not re-written
         self._this_scope_disabled_messages.append("W2007")
@@ -61,11 +66,11 @@ class OuterScope(ScopeContents):
         return self._filename
 
     @property
-    def file_contents(self):
+    def scad_code(self):
         """
         Returns the contents of the scad file.
         """
-        return self._file_contents
+        return self._scad_code
 
     @property
     def used_files(self):
@@ -80,6 +85,18 @@ class OuterScope(ScopeContents):
         Returns a list of the files included as UseIncStatment objects.
         """
         return copy(self._included_files)
+
+    @property
+    def definitions(self):
+        """All module and function definitions."""
+        defs = self._defined_modules + self._defined_functions
+        defs.sort(key=lambda obj: obj.tree.line)
+        return defs
+
+    @property
+    def docs(self):
+        """The docs for this file."""
+        return copy(self._docs)
 
     def get_line_and_column(self, char_index):
         """
@@ -104,17 +121,72 @@ class OuterScope(ScopeContents):
         column = char_index - line_start
         return line, column
 
-    def _process_scad_code(self):
+    def _locate_line_endings(self):
         if self._scad_code is None:
-            self._file_contents = []
             self._line_endings = []
         else:
             self._line_endings = [
                 i for i, char in enumerate(self._scad_code) if char == "\n"
             ]
-            # Python has already ensured that \n is used for newlines
-            # on all platforms
-            self._file_contents = self._scad_code.split("\n")
+
+    def _set_docstrings(self):
+        self._set_file_dosctring()
+        self._set_definition_docstrings()
+
+    def _set_file_dosctring(self):
+        match = FILE_DOCSTRING_REGEX.search(self._scad_code)
+        if not match:
+            self._record_message("I4001", self.tree, [self.filename])
+            return
+        self._docs = match.group(2)
+        if match.group(1) != "":
+            self._record_message("I0008", self.tree)
+
+    def _set_definition_docstrings(self):
+        end_of_last = None
+        for i, definition in enumerate(self.definitions):
+            missing_code = "I4002" if isinstance(definition, ModuleDef) else "I4003"
+            code_before = utilities.get_text_range(
+                self.scad_code,
+                end_of_last,
+                [definition.tree.line, definition.tree.column],
+            )
+            end_of_last = [definition.tree.end_line, definition.tree.end_column]
+            if not code_before:
+                # No code before so no docstring.
+                self._record_message(missing_code, definition.tree, [definition.name])
+                # Continue as there is no need to perform a search.
+                continue
+            match = DEF_DOCSTRING_REGEX.search(code_before)
+            if match:
+                if i == 0 and match.group(1) == self._docs:
+                    # This definition is trying to use the module docstring!
+                    self._record_message("I4007", definition.tree)
+                    self._record_message(
+                        missing_code, definition.tree, [definition.name]
+                    )
+                definition.docs = match.group(1)
+                self._check_docstring(definition)
+                if match.group(2) != "\n":
+                    self._record_message("I0009", definition.tree)
+            else:
+                self._record_message(missing_code, definition.tree, [definition.name])
+
+    def _check_docstring(self, definition):
+        params = utilities.PARAM_REGEX.findall(definition.docs)
+        doc_args = [param[1] for param in params]
+        doc_args_set = set(doc_args)
+        if len(doc_args) != len(doc_args_set):
+            self._record_message("I4008", definition.tree)
+        def_args = {arg.name for arg in definition.arguments}
+        if doc_args_set != def_args:
+            self._record_message("I4004", definition.tree, (doc_args, def_args))
+        if isinstance(definition, FunctionDef):
+            n_returns = len(utilities.RETURN_REGEX.findall(definition.docs))
+            if n_returns == 0:
+                self._record_message("I4005", definition.tree)
+            if n_returns > 1:
+                self._record_message("I4006", definition.tree, (n_returns))
 
     def _check_whitespace(self):
         self._check_trailing_whitespace()
@@ -431,7 +503,7 @@ class BuiltInScope(OuterScope):
     """
 
     def __init__(self):
-        super().__init__(DummyTree(), None, "BUILT_IN")
+        super().__init__(DummyTree(), "", "BUILT_IN")
         self._set_built_in_vars()
         self._set_built_in_mods()
         self._set_built_in_funcs()

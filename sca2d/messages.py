@@ -152,6 +152,11 @@ class Message:
         return "<sca2d.messages.Message " + self.pretty() + ">"
 
     @property
+    def fatal(self):
+        """True if this is a fatal error and the SCAD wasn't processed at all."""
+        return self.code.startswith("F")
+
+    @property
     def line(self):
         """
         The line in the code where the a check raised this message.
@@ -257,11 +262,21 @@ MESSAGES = {
     "I0004": "Module call scope is defined implicitly rather than with braces",
     "I0005": "File contains %s global variables.",
     "I0006": "Trailing whitespace.",
-    "I0007": "Whitespace preceding top-level module or function definition is not on first line.",
+    "I0007": "Whitespace preceding top-level module or function definition.",
+    "I0008": "Whitespace preceding file docstring.",
+    "I0009": "Whitespace (or no new line) between docstring and module or function definition",
     "I1001": "Overly complicated argument contains %s tokens.",
     "I1002": "Overly complicated expression contains %s tokens.",
     "I2001": "Assert called without message. Consider adding a message.",
     "I3001": "Global: %s does not match upper case naming style.",
+    "I4001": "File %s has no docstring.",
+    "I4002": "Module %s has no docstring.",
+    "I4003": "Function %s has no docstring.",
+    "I4004": "Documented args %s do not match defined args %s.",
+    "I4005": "No return documented for function.",
+    "I4006": "%s returns documented for function only 1 expected.",
+    "I4007": "The first definition and the file are sharing a docstring. Not assigning to definition.",
+    "I4008": "Docstring has repeated parameters.",
     "D0001": "Assign is depreciated. Use a regular assignment.",
     "U0001": "Token of type %s cannot be processed. This is a SCA2D problem",
     "U0002": "Token of type %s misidentified as complex expression. This is a SCA2D problem",

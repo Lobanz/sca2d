@@ -6,6 +6,7 @@ import argparse
 import json
 from sca2d import Analyser
 from sca2d.messages import print_messages, count_messages, gitlab_summary, MESSAGES
+from sca2d.docs import Documentation
 
 
 def _parse_ignore_arg(ignore_str):
@@ -45,6 +46,15 @@ def parse_args(cli_arguments=None):
         action="store_true",
     )
     parser.add_argument(
+        "--docs", help=("Generate documentation after linting."), action="store_true"
+    )
+    parser.add_argument(
+        "--project",
+        type=str,
+        default=None,
+        help="Project title (used only when --docs is specified)",
+    )
+    parser.add_argument(
         "--verbose", help=("Put SCA2D into verbose mode."), action="store_true"
     )
     parser.add_argument(
@@ -73,6 +83,8 @@ def _run_on_file(args, analyser):
         args.file_or_dir_name, output_tree=args.output_tree, ignore_list=args.ignore
     )
     print_messages(all_messages, args.file_or_dir_name, args.colour, args.debug)
+    if args.docs:
+        print("Can only generate docs when running on a directory.")
     return [parsed, all_messages]
 
 
@@ -97,6 +109,14 @@ def _run_on_dir(args, analyser):
         print_messages(file_messages, scad_filename, args.colour, args.debug)
         parsed = parsed and file_parsed
         all_messages += file_messages
+    if args.docs:
+        if any(message.fatal for message in all_messages):
+            print("Cannot continue to process documentation due to fatal error.")
+        else:
+            documentation = Documentation(analyser, scad_files, args)
+            documentation.build()
+            for image_ident in documentation.images:
+                documentation.image_generator.create_image(image_ident)
     return [parsed, all_messages]
 
 
