@@ -106,10 +106,10 @@ class ImageGenerator:
         """
         scad_path = self.ident_to_scad_path(file_ident)
         png_path = self.ident_to_png_path(file_ident)
-        cmd = ["openscad", "-o", png_path, scad_path]
+        cmd = ["openscad", "--view", "axes", "--render", "1", "-o", png_path, scad_path]
         try:
             subprocess.run(cmd, env=self._env, check=True)
-        except subprocess.CalledProcessError as e:
-            raise subprocess.CalledProcessError(
-                f"Error running OpenSCAD on {scad_path}."
-            ) from e
+        except subprocess.CalledProcessError:
+            print(
+                "Error running OpenSCAD on {scad_path}. This may be a scad syntax error."
+            )
