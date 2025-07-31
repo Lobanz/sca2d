@@ -233,6 +233,7 @@ MESSAGES = {
     "E3002": "Cannot open file `%s`.\n[%s]",
     "E3003": "Cannot include %s as the include definitions form a loop.\n [%s]",
     "E3004": "Missing expression after `else`.",
+    "E4001": "Error trying to generate example image. OpenSCAD output should be printed above.",
     "W1001": "Used library `%s` is not needed.",
     "W1002": "Included library `%s` is not needed.",
     "W1003": "File is empty!",

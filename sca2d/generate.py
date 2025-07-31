@@ -6,6 +6,10 @@ Unlike the rest of SCA2D this requires openscad to be installed and on the path.
 import os
 import subprocess
 import re
+from typing import Optional
+
+from sca2d.messages import Message
+from sca2d.scadclasses import DummyTree
 
 
 class ImageGenerator:
@@ -97,19 +101,22 @@ class ImageGenerator:
         """
         return os.path.join(self._examples_dir, file_ident + ".scad")
 
-    def create_image(self, file_ident):
+    def create_image(self, file_ident) -> tuple[bool, Optional[str]]:
         """Invoke OpenSCAD to generate a PNG image from the SCAD source file.
 
         Run the OpenSCAD command line tool to render the SCAD file into a PNG image.
 
         :param file_ident: Identifier string for the example SCAD file to render
+
+        :returns: A tuple of a boolean representing image generation success, and on
+            failure a Message object for the failure (or None if generation was
+            successful.
         """
         scad_path = self.ident_to_scad_path(file_ident)
         png_path = self.ident_to_png_path(file_ident)
-        cmd = ["openscad", "--view", "axes", "--render", "1", "-o", png_path, scad_path]
+        cmd = ["openscad", "--view", "axes", "-o", png_path, scad_path]
         try:
             subprocess.run(cmd, env=self._env, check=True)
+            return True, None
         except subprocess.CalledProcessError:
-            print(
-                "Error running OpenSCAD on {scad_path}. This may be a scad syntax error."
-            )
+            return False, Message(scad_path, "E4001", DummyTree())
