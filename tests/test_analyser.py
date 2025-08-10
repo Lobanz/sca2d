@@ -33,6 +33,15 @@ class AnalyserTestCase(unittest.TestCase):
         self.assertEqual(success, 1)
         self.assertEqual(len(messages), 0)
 
+    def test_scientific_notation(self):
+        """Check assignment works as expected"""
+        snippet = "cube([1e-2, 1, 1]);"
+        success, messages = self.analyser.analyse_code(
+            snippet, ignore_list=DOCS_IGNORE_LIST
+        )
+        self.assertEqual(success, 1)
+        self.assertEqual(len(messages), 0)
+
     def test_extra_semicolon(self):
         """Check assignment works as expected"""
         snippet = "a = 1 + 1 / 2;;"
