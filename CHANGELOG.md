@@ -1,10 +1,14 @@
 # Changelog
 
-## v0.3.0 (ongoing)
+## v0.3.0
 
+* Introduce documentation generation
 * Library path fixes for Windows
 * Add new check for whitespace preceding a module or function definition
 * Move to pyproject.toml
+* Internal development improvements with Ruff and Codespell adoption
+* Check for missing expression after `else` inside a list comprehension
+* Fix bug where `I1003` rather than `I0003` was returned for modifiers in code (and add test)
 
 ## v0.2.2
 
