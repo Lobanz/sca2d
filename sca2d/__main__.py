@@ -116,8 +116,12 @@ def _run_on_dir(args, analyser):
         else:
             documentation = Documentation(analyser, scad_files, args)
             documentation.build()
-            for image_ident in documentation.images:
-                success, msg = documentation.image_generator.create_image(image_ident)
+            for im_to_generate in documentation.images:
+                ident = im_to_generate[0]
+                customisers = im_to_generate[1]
+                success, msg = documentation.image_generator.create_image(
+                    ident, customisers
+                )
                 if not success:
                     doc_messages.append(msg)
                     print_messages([msg], "EXAMPLE", args.colour, args.debug)

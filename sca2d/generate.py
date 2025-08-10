@@ -74,7 +74,6 @@ class ImageGenerator:
 
         :returns: Identifier string for the generated SCAD file
         """
-
         source_wo_ext = os.path.splitext(scad_source)[0]
         file_ident = re.sub(r"[^a-zA-Z0-9_]+", "--", source_wo_ext + "--" + ident)
         filepath = self.ident_to_scad_path(file_ident)
@@ -101,7 +100,9 @@ class ImageGenerator:
         """
         return os.path.join(self._examples_dir, file_ident + ".scad")
 
-    def create_image(self, file_ident) -> tuple[bool, Optional[str]]:
+    def create_image(
+        self, file_ident: str, customisers: list[str]
+    ) -> tuple[bool, Optional[str]]:
         """Invoke OpenSCAD to generate a PNG image from the SCAD source file.
 
         Run the OpenSCAD command line tool to render the SCAD file into a PNG image.
@@ -112,11 +113,27 @@ class ImageGenerator:
             failure a Message object for the failure (or None if generation was
             successful.
         """
+        custom_args = args_from_customisers(customisers)
         scad_path = self.ident_to_scad_path(file_ident)
         png_path = self.ident_to_png_path(file_ident)
-        cmd = ["openscad", "--view", "axes", "-o", png_path, scad_path]
+        cmd = ["openscad"] + custom_args + ["-o", png_path, scad_path]
         try:
             subprocess.run(cmd, env=self._env, check=True)
             return True, None
         except subprocess.CalledProcessError:
             return False, Message(scad_path, "E4001", DummyTree())
+
+
+def args_from_customisers(customisers):
+    """Return arguments based on customisers.
+
+    No warnings are given for incorrect or duplicated customisers. These should already
+    have been raised during parsing.
+    """
+    if "no-axes" in customisers:
+        args = []
+    else:
+        args = ["--view", "axes"]
+    if "render" in customisers:
+        args.append("--render")
+    return args

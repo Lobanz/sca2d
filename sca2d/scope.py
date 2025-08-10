@@ -518,7 +518,8 @@ class ScopeContents:
                         self._record_message(
                             "W2014", definition.tree, [definition.name]
                         )
-                    # TODO check position of overwrite if kwarg is undef
+                    # TODO check position of overwrite if kwarg is undef. Undef should only
+                    # be overwritten at the very top of the scope.
 
     def _check_overwrite_mod(self, mod_defs):
         """

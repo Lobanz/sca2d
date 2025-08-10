@@ -30,8 +30,17 @@ ASSERT_REGEX = re.compile(
 )
 
 SCAD_BLOCK_REGEX = re.compile(
-    r"^(```\s*(scad|example)\s*\n(.*?)^```$)", re.MULTILINE | re.DOTALL
+    r"^(```\s*(scad|example)([a-zA-Z0-9\-\_ ]*)?\s*\n(.*?)^```$)",
+    re.MULTILINE | re.DOTALL,
 )
+"""Example blocks.
+Group 1 (item[0]): whole match (useful for find all)
+Group 2 (item[1]): literal "scad" or "example"
+Group 3 (item[2]): Customisers
+Group 4 (item[3]): Scad code.
+"""
+
+VALID_EXAMPLE_CUSTOMISERS = ["render", "no-axes"]
 
 
 def is_empty_arg(tree):
