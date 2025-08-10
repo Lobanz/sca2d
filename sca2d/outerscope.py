@@ -21,8 +21,7 @@ from sca2d.definitions import SCAD_VARS, SCAD_MODS, SCAD_FUNCS, CustomArgDef
 from sca2d.patterns import GLOBAL_PATTERN
 from sca2d.utilities import SCAD_BLOCK_REGEX, VALID_EXAMPLE_CUSTOMISERS
 
-FILE_DOCSTRING_REGEX = re.compile(r"^(\s*)\/\*(.*?)\*\/", re.DOTALL)
-DEF_DOCSTRING_REGEX = re.compile(r".*\/\*(.*?)\*\/(\s*)$", re.DOTALL)
+DOCSTRING_REGEX = re.compile(r"^(\s*)\/\*(.*?)\*\/", re.DOTALL)
 
 
 class OuterScope(ScopeContents):
@@ -135,7 +134,7 @@ class OuterScope(ScopeContents):
         self._set_definition_docstrings()
 
     def _set_file_docstring(self):
-        match = FILE_DOCSTRING_REGEX.search(self._scad_code)
+        match = DOCSTRING_REGEX.search(self._scad_code)
         if not match:
             self._record_message("I4001", self.tree, [self.filename])
             return
@@ -145,32 +144,42 @@ class OuterScope(ScopeContents):
             self._record_message("I0008", self.tree)
 
     def _set_definition_docstrings(self):
-        end_of_last = None
         for i, definition in enumerate(self.definitions):
             missing_code = "I4002" if isinstance(definition, ModuleDef) else "I4003"
+
+            def_index = self.tree.children.index(definition.tree)
+            if def_index == 0:
+                end_of_last = None
+            else:
+                prev_tree = self.tree.children[def_index - 1]
+                end_of_last = [prev_tree.end_line, prev_tree.end_column]
+
             code_before = utilities.get_text_range(
                 self.scad_code,
                 end_of_last,
                 [definition.tree.line, definition.tree.column],
             )
-            end_of_last = [definition.tree.end_line, definition.tree.end_column]
             if not code_before:
                 # No code before so no docstring.
                 self._record_message(missing_code, definition.tree, [definition.name])
                 # Continue as there is no need to perform a search.
                 continue
-            match = DEF_DOCSTRING_REGEX.search(code_before)
+            # Reverse the string and search backwards. This is much much faster than
+            # a lazy forward search
+            match = DOCSTRING_REGEX.search(code_before[::-1])
             if match:
-                if i == 0 and match.group(1) == self._docs:
+                # Un-reverse it.
+                docstring = match.group(2)[::-1]
+                if i == 0 and docstring == self._docs:
                     # This definition is trying to use the module docstring!
                     self._record_message("I4007", definition.tree)
                     self._record_message(
                         missing_code, definition.tree, [definition.name]
                     )
-                definition.docs = match.group(1)
+                definition.docs = docstring
                 self._check_doc_code_blocks(definition.docs, definition.tree)
                 self._check_docstring(definition)
-                if match.group(2) != "\n":
+                if match.group(1) != "\n":
                     self._record_message("I0009", definition.tree)
             else:
                 self._record_message(missing_code, definition.tree, [definition.name])

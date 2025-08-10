@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.1
+
+* Bugfix: Fix docstring regex being incredibly slow if a lot of top level code precedes a module/function definition.
+
 ## v0.3.0
 
 * Introduce documentation generation
