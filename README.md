@@ -93,7 +93,15 @@ module box(size, bevel = 0) {
 }
 ```
 
+#### Rendering images for examples
+
 To include a rendered image of an example use a fenced code block that begins with ` ```example `. This blocks trigger automatic image generation as part of the documentation build.
+
+Customisation is currently fairly limited.
+
+* To set the camera angle use the special scad variables (`$vpt`, `$vpr`, and `$vpd`) in your example.
+* By default preview mode is used to use render mode add the word `render` after `example`: ` ```example render`
+* By images have the axes showing, add `no-axes` after `example` to suppress rendering axes: ` ```example no-axes`
 
 #### Other Options for Documenting OpenSCAD
 
