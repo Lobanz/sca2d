@@ -287,7 +287,7 @@ class Documentation:
         matches = utilities.SCAD_BLOCK_REGEX.findall(docs)
         for i, match in enumerate(matches):
             html_scad = highlight(
-                match[2], self._pygments_lexer, self._pygments_formatter
+                match[3], self._pygments_lexer, self._pygments_formatter
             )
             if match[1] == "example":
                 img_md = self._generate_example(match, i)
@@ -311,11 +311,12 @@ class Documentation:
         rel_source = self._get_rel_path(scad_file)
         example_ident = self._state["active_definition"] + f"--{example_index}"
         file_ident = self._img_gen.gen_image_scad_file(
-            match[2],
+            match[3],
             example_ident,
             rel_source,
         )
-        self.images.append(file_ident)
+        customisers = match[2].strip().split()
+        self.images.append((file_ident, customisers))
         # The dir of this html file
         html_dir = os.path.dirname(self._get_scad_out_path(scad_file))
         png_path = self._img_gen.ident_to_png_path(file_ident)
@@ -455,6 +456,10 @@ class Documentation:
                     root = os.path.join(root, directory)
             else:
                 break
+        # If there is only one file in the dir, the above code will identify the full
+        # file path.
+        if os.path.isfile(root):
+            return os.path.dirname(root)
         return root
 
 

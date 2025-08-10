@@ -19,6 +19,7 @@ from sca2d.scadclasses import (
 from sca2d.messages import Message
 from sca2d.definitions import SCAD_VARS, SCAD_MODS, SCAD_FUNCS, CustomArgDef
 from sca2d.patterns import GLOBAL_PATTERN
+from sca2d.utilities import SCAD_BLOCK_REGEX, VALID_EXAMPLE_CUSTOMISERS
 
 FILE_DOCSTRING_REGEX = re.compile(r"^(\s*)\/\*(.*?)\*\/", re.DOTALL)
 DEF_DOCSTRING_REGEX = re.compile(r".*\/\*(.*?)\*\/(\s*)$", re.DOTALL)
@@ -130,15 +131,16 @@ class OuterScope(ScopeContents):
             ]
 
     def _set_docstrings(self):
-        self._set_file_dosctring()
+        self._set_file_docstring()
         self._set_definition_docstrings()
 
-    def _set_file_dosctring(self):
+    def _set_file_docstring(self):
         match = FILE_DOCSTRING_REGEX.search(self._scad_code)
         if not match:
             self._record_message("I4001", self.tree, [self.filename])
             return
         self._docs = match.group(2)
+        self._check_doc_code_blocks(self._docs, self.tree)
         if match.group(1) != "":
             self._record_message("I0008", self.tree)
 
@@ -166,6 +168,7 @@ class OuterScope(ScopeContents):
                         missing_code, definition.tree, [definition.name]
                     )
                 definition.docs = match.group(1)
+                self._check_doc_code_blocks(definition.docs, definition.tree)
                 self._check_docstring(definition)
                 if match.group(2) != "\n":
                     self._record_message("I0009", definition.tree)
@@ -186,7 +189,21 @@ class OuterScope(ScopeContents):
             if n_returns == 0:
                 self._record_message("I4005", definition.tree)
             if n_returns > 1:
-                self._record_message("I4006", definition.tree, (n_returns))
+                self._record_message("I4006", definition.tree, (n_returns,))
+
+    def _check_doc_code_blocks(self, docstring, tree):
+        """Check if `scad` code blocks have customisers only meant for `example` blocks."""
+        matches = SCAD_BLOCK_REGEX.findall(docstring)
+        for match in matches:
+            if match[1] == "scad" and match[2] != "":
+                self._record_message("I4009", tree)
+                continue
+            customisers = [i.strip() for i in match[2].split()]
+            if len(customisers) != len(set(customisers)):
+                self._record_message("I4011", tree)
+            for customiser in customisers:
+                if customiser not in VALID_EXAMPLE_CUSTOMISERS:
+                    self._record_message("I4010", tree, (customiser,))
 
     def _check_whitespace(self):
         self._check_trailing_whitespace()

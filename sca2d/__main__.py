@@ -110,13 +110,22 @@ def _run_on_dir(args, analyser):
         parsed = parsed and file_parsed
         all_messages += file_messages
     if args.docs:
+        doc_messages = []
         if any(message.fatal for message in all_messages):
             print("Cannot continue to process documentation due to fatal error.")
         else:
             documentation = Documentation(analyser, scad_files, args)
             documentation.build()
-            for image_ident in documentation.images:
-                documentation.image_generator.create_image(image_ident)
+            for im_to_generate in documentation.images:
+                ident = im_to_generate[0]
+                customisers = im_to_generate[1]
+                success, msg = documentation.image_generator.create_image(
+                    ident, customisers
+                )
+                if not success:
+                    doc_messages.append(msg)
+                    print_messages([msg], "EXAMPLE", args.colour, args.debug)
+        all_messages += doc_messages
     return [parsed, all_messages]
 
 
