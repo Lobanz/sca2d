@@ -19,7 +19,7 @@ from sca2d.scadclasses import (
 from sca2d.messages import Message
 from sca2d.definitions import SCAD_VARS, SCAD_MODS, SCAD_FUNCS, CustomArgDef
 from sca2d.patterns import GLOBAL_PATTERN
-from sca2d.utilities import SCAD_BLOCK_REGEX, VALID_EXAMPLE_CUSTOMISERS
+from sca2d.utilities import SCAD_BLOCK_REGEX, VALID_EXAMPLE_CUSTOMISERS, get_meta
 
 DOCSTRING_REGEX = re.compile(r"^(\s*)\/\*(.*?)\*\/", re.DOTALL)
 
@@ -90,7 +90,7 @@ class OuterScope(ScopeContents):
     def definitions(self):
         """All module and function definitions."""
         defs = self._defined_modules + self._defined_functions
-        defs.sort(key=lambda obj: obj.tree.line)
+        defs.sort(key=lambda obj: get_meta(obj.tree, "line"))
         return defs
 
     @property
@@ -152,12 +152,18 @@ class OuterScope(ScopeContents):
                 end_of_last = None
             else:
                 prev_tree = self.tree.children[def_index - 1]
-                end_of_last = [prev_tree.end_line, prev_tree.end_column]
+                end_of_last = [
+                    get_meta(prev_tree, "end_line"),
+                    get_meta(prev_tree, "end_column"),
+                ]
 
             code_before = utilities.get_text_range(
                 self.scad_code,
                 end_of_last,
-                [definition.tree.line, definition.tree.column],
+                [
+                    get_meta(definition.tree, "line"),
+                    get_meta(definition.tree, "column"),
+                ],
             )
             if not code_before:
                 # No code before so no docstring.
@@ -235,7 +241,7 @@ class OuterScope(ScopeContents):
     def _check_definition_leading_whitespace(self):
         """Top level module and function definitions should start on column 1."""
         for definition in self._defined_modules + self._defined_functions:
-            if definition.tree.column != 1:
+            if get_meta(definition.tree, "column") != 1:
                 self._record_message("I0007", definition.tree)
 
     def _printed_var_lists(self, indent=2, this_indent=0):
