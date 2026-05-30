@@ -209,7 +209,7 @@ def get_all_matching_tokens(tree, token, exclude_trees=None):
     for child in tree.children:
         if isinstance(child, Tree):
             tokens += get_all_matching_tokens(child, token, exclude_trees=exclude_trees)
-        else:
+        elif child is not None:
             if child.type == token:
                 tokens.append(child)
     return tokens
