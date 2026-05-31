@@ -825,10 +825,10 @@ class IfExprScope(ExprScope):
         if_chosen_expr = self._tree.children[1]
         self._parse_expression(conditional)
         self._parse_expression(if_chosen_expr)
-        if len(self._tree.children) > 2:
+        if len(self._tree.children) > 2 and self._tree.children[2] is not None:
             # If the scope is longer than 2 elements it has an else. Element 2 is just
             # the `else` token. So look at element [3] for the else scope.
-            if len(self._tree.children) == 3:
+            if len(self._tree.children) == 3 or self._tree.children[3] is None:
                 self._record_message("E3004", self._tree.children[2])
                 return
             scope = ElseExprScope(self._tree.children[3], self)

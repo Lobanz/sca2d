@@ -209,7 +209,7 @@ def get_all_matching_tokens(tree, token, exclude_trees=None):
     for child in tree.children:
         if isinstance(child, Tree):
             tokens += get_all_matching_tokens(child, token, exclude_trees=exclude_trees)
-        else:
+        elif child is not None:
             if child.type == token:
                 tokens.append(child)
     return tokens
@@ -309,10 +309,22 @@ def get_text_range(text, start, end):
     return "\n".join(lines)
 
 
+def get_meta(tree, attribute):
+    """
+    Get a meta attribute (like line or column) from a Lark Tree object.
+    Handles compatibility between newer lark versions (e.g. tree.meta.line)
+    and older versions (e.g. tree.line).
+    """
+    obj = getattr(tree, "meta", tree)
+    return getattr(obj, attribute)
+
+
 def get_text_from_tree(source, tree):
     "Return the text for a tree."
     return get_text_range(
-        source, (tree.line, tree.column), (tree.end_line, tree.end_column)
+        source,
+        (get_meta(tree, "line"), get_meta(tree, "column")),
+        (get_meta(tree, "end_line"), get_meta(tree, "end_column")),
     )
 
 

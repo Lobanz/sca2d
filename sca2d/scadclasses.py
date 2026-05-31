@@ -8,6 +8,9 @@ from dataclasses import dataclass
 from lark import Tree, Token
 from sca2d.definitions import CustomArgDef
 
+# Avoid circular imports by importing utilities instead of in definitions where it used
+from sca2d import utilities
+
 
 class DummyTree:
     """
@@ -234,8 +237,14 @@ class ModuleCall:
         """Return boolean. True if module call has an implicit
         scope. i.e. has a scope not defined with braces."""
         if not self.is_terminated_call:
-            start = [self.scope.tree.line, self.scope.tree.column]
-            end = [self.scope.tree.end_line, self.scope.tree.end_column]
+            start = [
+                utilities.get_meta(self.scope.tree, "line"),
+                utilities.get_meta(self.scope.tree, "column"),
+            ]
+            end = [
+                utilities.get_meta(self.scope.tree, "end_line"),
+                utilities.get_meta(self.scope.tree, "end_column"),
+            ]
             scope_text = self.scope.text_range(start, end)
             return not scope_text.startswith("{")
         return False

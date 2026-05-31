@@ -6,6 +6,7 @@ import hashlib
 from dataclasses import dataclass
 import logging
 from colorama import Fore, Back, Style
+from sca2d.utilities import get_meta
 
 
 def gitlab_summary(messages):
@@ -162,7 +163,7 @@ class Message:
         The line in the code where the a check raised this message.
         """
 
-        return self.tree.line
+        return get_meta(self.tree, "line")
 
     @property
     def column(self):
@@ -170,7 +171,7 @@ class Message:
         The column on Message.line of the code where the a check raised this message.
         """
 
-        return self.tree.column
+        return get_meta(self.tree, "column")
 
     @property
     def raw_message(self):
