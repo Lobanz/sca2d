@@ -62,6 +62,15 @@ class ParserTestCase(unittest.TestCase):
         # inline assert_func_expr: assert(cond, msg) following_expr
         self.parser.parse('y = assert(x > 0, "err") x + 1;')
 
+    def test_assert_func_expr_without_following_expr(self):
+        """assert(cond, msg) used as a standalone expression with no following
+        expression -- the common pattern for assertion-in-ternary-arm:
+            cond ? assert(false, "err") : value
+        The grammar must not require an expression after assert()."""
+        self.parser.parse('x = true ? assert(false, "err") : 1;')
+        self.parser.parse('x = c ? assert(false, str("Unknown: ", name)) : name;')
+        self.parser.parse('function f(x) = (x < 0) ? assert(false, "negative") : x;')
+
     def test_ternary_operator(self):
         """Ternary a ? b : c with various nesting and operator combinations."""
         self.parser.parse("x = a > b ? 1 : 2;")

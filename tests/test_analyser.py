@@ -200,6 +200,47 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
 
+    def test_assert_standalone_in_ternary_arm(self):
+        """assert(cond, msg) used as the sole expression in a ternary arm
+        (no following expression) must parse and be analysed correctly.
+        This is the pattern: condition ? assert(false, msg) : fallback"""
+        # Basic case -- no analysis errors expected
+        snippets = [
+            'x = true ? assert(false, "err") : 1;',
+            'function f(x) = (x < 0) ? assert(false, "negative") : x;',
+        ]
+        for snippet in snippets:
+            with self.subTest(snippet=snippet):
+                success, messages = self.analyser.analyse_code(
+                    snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+                )
+                self.assertEqual(
+                    success, 1, f"Failed for {snippet!r}: {[m.code for m in messages]}"
+                )
+                fatal = [m for m in messages if m.code.startswith("F")]
+                self.assertEqual(fatal, [])
+
+    def test_assert_standalone_in_ternary_arm_tracks_variables(self):
+        """Variables referenced inside a standalone assert() arm must be
+        recognised as used (no spurious W2007) and must be checked for
+        definition (E2001 if actually undefined)."""
+        # Defined variable used inside assert -- no errors
+        ok_snippet = 'name="x"; x = true ? assert(false, str("bad: ", name)) : name;'
+        success, messages = self.analyser.analyse_code(
+            ok_snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
+        self.assertEqual(success, 1)
+        error_codes = [m.code for m in messages if m.code.startswith("E")]
+        self.assertEqual(error_codes, [], f"Unexpected errors: {error_codes}")
+
+        # Undefined variable inside assert -- must raise E2001
+        bad_snippet = 'x = true ? assert(false, str("bad: ", undefined_var)) : 1;'
+        success, messages = self.analyser.analyse_code(
+            bad_snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
+        self.assertEqual(success, 1)
+        self.assertIn("E2001", [m.code for m in messages])
+
     def test_inline_assert_with_complex_expr_and_undefined_var(self):
         """Test assert statement in a complex expression does not affect undefined variables"""
         snippets = [
