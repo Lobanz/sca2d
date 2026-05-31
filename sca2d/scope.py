@@ -356,9 +356,20 @@ class ScopeContents:
 
         control_scope = control_tree.children[1]
         self._add_control_scope(control_scope)
-        if len(control_tree.children) > 2:
-            # If we are here then the if statement had an else
-            control_scope = control_tree.children[3]
+
+        # Older lark-parser omitted None children entirely, resulting in length 2, 3 or 4.
+        # In lark>=1.0.0, optional grammar matches result in `None` instead of being omitted.
+        # If there's an `else`, length is 4. If no `else`, length is 3 with `children[2]` as `None`.
+        has_else = control_tree.children[2] is not None
+
+        if has_else:
+            # Depending on if it's a block or a single TERMINATION token,
+            # the scope will be at index 3
+            if len(control_tree.children) > 3:
+                control_scope = control_tree.children[3]
+            else:
+                control_scope = control_tree.children[2]
+
             self._add_control_scope(control_scope)
 
     def _parse_use_include(self, statement_tree):
@@ -819,15 +830,16 @@ class IfExprScope(ExprScope):
     """
 
     def _parse_scope(self, overload_tree=None):
-        """length is 2 if this is just and if, and 4 if it is an if and an else"""
+        """In lark>=1.0.0 length is always 3 (no else, children[2] is None) or 4 (with else).
+        In older lark-parser, length was 2 (no else) or 4 (with else)."""
 
         conditional = self._tree.children[0]
         if_chosen_expr = self._tree.children[1]
         self._parse_expression(conditional)
         self._parse_expression(if_chosen_expr)
-        if len(self._tree.children) > 2 and self._tree.children[2] is not None:
-            # If the scope is longer than 2 elements it has an else. Element 2 is just
-            # the `else` token. So look at element [3] for the else scope.
+        has_else = self._tree.children[2] is not None
+        if has_else:
+            # Element 2 is the `else` token. Look at element [3] for the else expression.
             if len(self._tree.children) == 3 or self._tree.children[3] is None:
                 self._record_message("E3004", self._tree.children[2])
                 return

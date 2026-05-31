@@ -33,6 +33,22 @@ class AnalyserTestCase(unittest.TestCase):
         self.assertEqual(success, 1)
         self.assertEqual(len(messages), 0)
 
+    def test_if_else_parsing_differences(self):
+        """Check that if and if-else statements are correctly parsed with Lark optional groups"""
+        snippets = [
+            "if (true) echo(1);",
+            "if (true) echo(1); else echo(2);",
+            "if (true) echo(1); else if (true) echo(2); else echo(3);",
+            "if (true) ; else ;",
+        ]
+        for snippet in snippets:
+            with self.subTest(snippet=snippet):
+                success, messages = self.analyser.analyse_code(
+                    snippet, ignore_list=DOCS_IGNORE_LIST
+                )
+                self.assertEqual(success, 1)
+                self.assertEqual(len(messages), 0)
+
     def test_scientific_notation(self):
         """Check assignment works as expected"""
         snippet = "cube([1e-2, 1, 1]);"

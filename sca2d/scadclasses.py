@@ -9,7 +9,16 @@ from lark import Tree, Token
 from sca2d.definitions import CustomArgDef
 
 # Avoid circular imports by importing utilities instead of in definitions where it used
-from sca2d import utilities
+
+
+class DummyMeta:
+    """A dummy lark Meta object mirroring lark.tree.Meta for use in DummyTree."""
+
+    def __init__(self, line=1, column=1):
+        self.line = line
+        self.column = column
+        self.end_line = line
+        self.end_column = column
 
 
 class DummyTree:
@@ -25,36 +34,7 @@ class DummyTree:
         else:
             self.data = data
         self.children = []
-        self._line = line
-        self._column = column
-
-    @property
-    def line(self):
-        """
-        Line number of the tree
-        """
-        return self._line
-
-    @property
-    def column(self):
-        """
-        Column number of the tree
-        """
-        return self._column
-
-    @property
-    def end_line(self):
-        """
-        The end line number of the tree
-        """
-        return self._line
-
-    @property
-    def end_column(self):
-        """
-        The end column number of the tree
-        """
-        return self._column
+        self.meta = DummyMeta(line, column)
 
 
 class DummyToken:
@@ -238,12 +218,12 @@ class ModuleCall:
         scope. i.e. has a scope not defined with braces."""
         if not self.is_terminated_call:
             start = [
-                utilities.get_meta(self.scope.tree, "line"),
-                utilities.get_meta(self.scope.tree, "column"),
+                self.scope.tree.meta.line,
+                self.scope.tree.meta.column,
             ]
             end = [
-                utilities.get_meta(self.scope.tree, "end_line"),
-                utilities.get_meta(self.scope.tree, "end_column"),
+                self.scope.tree.meta.end_line,
+                self.scope.tree.meta.end_column,
             ]
             scope_text = self.scope.text_range(start, end)
             return not scope_text.startswith("{")
@@ -290,10 +270,12 @@ class Variable:
 
     def __init__(self, token):
         if isinstance(token, Tree):
+            self._tree = token
             token = token.children[0]
         elif isinstance(token, (Token, DummyToken)):
             if token.type != "VARIABLE":
                 raise ValueError("Cannot make a variable from a non-variable Token")
+            self._tree = DummyTree(line=token.line or 1, column=token.column or 1)
         else:
             raise TypeError(
                 f"Cannot make a variable from a {type(token)}."
@@ -324,11 +306,9 @@ class Variable:
     @property
     def tree(self):
         """
-        returns the token for the variable. This is the same as Variable.token.
-        Despite not being a tree this is safe to use when finding line and column
-        numbers.
+        Returns the tree for the variable, for locating its position in the scad file.
         """
-        return self.token
+        return self._tree
 
     def is_special(self):
         """
