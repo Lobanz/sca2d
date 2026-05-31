@@ -472,3 +472,42 @@ class AnalyserTestCase(unittest.TestCase):
                 self.assertEqual(
                     set(message_codes), set(codes), f"Actual codes {message_codes}"
                 )
+
+    def test_digit_starting_identifier(self):
+        """Identifiers that start with a digit (e.g. 6led_camera_dict) must parse and
+        be treated as a single token, not split into NUMBER + VARIABLE."""
+        # A function with a digit-starting name defined and called in the same snippet.
+        snippet = "function 6pack(n) = n * 6; x = 6pack(3);"
+        success, messages = self.analyser.analyse_code(
+            snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
+        self.assertEqual(success, 1)
+        # 6pack is defined and used, so no undefined-variable/function errors expected.
+        error_codes = [m.code for m in messages if m.code.startswith("E")]
+        self.assertEqual(error_codes, [])
+
+    def test_echo_and_assert_as_builtin_module_calls(self):
+        """echo() and assert() are built-in modules and must parse as ordinary module
+        calls in any statement context without producing spurious analysis errors."""
+        snippets = [
+            'echo("hello");',
+            "echo(x, y);",
+            "x=1; echo(x);",
+            "if (true) echo(42);",
+            "for (i=[1,2,3]) echo(i);",
+            'module foo(){ echo("inside"); }',
+            "assert(true);",
+            'assert(x > 0, "msg"); x=1;',
+            'module bar(x){ assert(x > 0, "x must be positive"); }',
+        ]
+        for snippet in snippets:
+            with self.subTest(snippet=snippet):
+                success, messages = self.analyser.analyse_code(
+                    snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+                )
+                self.assertEqual(
+                    success,
+                    1,
+                    f"Parse/analysis failed for {snippet!r}: "
+                    f"{[m.code for m in messages]}",
+                )
