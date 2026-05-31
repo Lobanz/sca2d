@@ -830,15 +830,16 @@ class IfExprScope(ExprScope):
     """
 
     def _parse_scope(self, overload_tree=None):
-        """length is 2 if this is just and if, and 4 if it is an if and an else"""
+        """In lark>=1.0.0 length is always 3 (no else, children[2] is None) or 4 (with else).
+        In older lark-parser, length was 2 (no else) or 4 (with else)."""
 
         conditional = self._tree.children[0]
         if_chosen_expr = self._tree.children[1]
         self._parse_expression(conditional)
         self._parse_expression(if_chosen_expr)
-        if len(self._tree.children) > 2 and self._tree.children[2] is not None:
-            # If the scope is longer than 2 elements it has an else. Element 2 is just
-            # the `else` token. So look at element [3] for the else scope.
+        has_else = self._tree.children[2] is not None
+        if has_else:
+            # Element 2 is the `else` token. Look at element [3] for the else expression.
             if len(self._tree.children) == 3 or self._tree.children[3] is None:
                 self._record_message("E3004", self._tree.children[2])
                 return
