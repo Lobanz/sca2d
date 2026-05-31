@@ -20,7 +20,7 @@ function_literal: "function" function_literal_header function_scope
 function_call: function_header
 function_literal_header: "(" _arglist")"
 function_header: _func_call_header
-function_scope: _expr
+function_scope: expr
 
 _module_control_or_scope: (_flow_or_mod_call|modified_flow_or_mod_call|_scoped_block)
 
@@ -36,7 +36,7 @@ control_scope: _module_control_or_scope
 _c_scope_or_term: (control_scope|TERMINATION)
 
 if: _if_header _c_scope_or_term [else _c_scope_or_term]
-_if_header: "if" "(" condition ")"
+_if_header: "if" "(" expr ")"
 else: "else" -> else
 for: _for_header _c_scope_or_term
 _for_header: "for" "(" control_assignment_list ")"
@@ -45,7 +45,7 @@ assign: "assign" "(" control_assignment_list ")" _c_scope_or_term
 let: _let_header _c_scope_or_term
 _let_header: "let" "(" control_assignment_list ")"
 
-_assignment: assigned_var "=" _expr
+_assignment: assigned_var "=" expr
 variable_assignment: _assignment TERMINATION
 kwarg: _assignment
 control_assignment: _assignment
@@ -54,31 +54,57 @@ control_assignment_list: control_assignment ("," control_assignment)*
 _scoped_block: "{" [_code_block] "}"
 
 
+// Expression hierarchy -- LALR-compatible operator precedence.
+// Transparent (?) rules collapse to their child when there is only one, so they
+// never appear as named tree nodes.  Named operations (ternary, logical_operation,
+// etc.) are created via -> aliases.  Levels run from lowest to highest precedence.
+
+// Ternary -- right-associative, lowest precedence.
+// The condition is the lor expression immediately before "?".
+?expr: lor
+     | lor "?" expr ":" expr -> ternary
+
+// Logical OR -- left-associative
+?lor: land
+    | lor logical_or_op land -> logical_operation
+
+// Logical AND -- left-associative
+?land: cmp
+     | land logical_and_op cmp -> logical_operation
+
+// Relational / comparison -- left-associative
+?cmp: add
+    | cmp relational_operator add -> relational_operation
+
+// Additive arithmetic -- left-associative
+?add: mul
+    | add arith_add_op mul -> arithmetic_operation
+
+// Multiplicative arithmetic -- left-associative
+?mul: pow
+    | mul arith_mul_op pow -> arithmetic_operation
+
+// Power -- left-associative (matches OpenSCAD behaviour)
+?pow: atomic_expr
+    | pow arith_pow_op atomic_expr -> arithmetic_operation
+
+// Atomic / unary expressions
+?atomic_expr: _meta_element
+     | function_literal
+     | let_expr
+     | signed_expr
+     | not_expr
+// echo_func_expr is removed: "echo" as a string literal became a global keyword,
+// blocking its use as a module/function name. echo(args) is now a regular
+// function_call. assert_func_expr is kept with the inline "assert" string
+// literal, which is safe because assert in expression context is distinct.
+     | assert_func_expr
+
 //anything that acts like an element and hence can be indexed
 _meta_element: _element
              | parenth_expr
              | indexed_expr
              | element_attribute
-
-_atomic_expr: _meta_element
-            | function_literal
-            | let_expr
-            | signed_expr
-            | not_expr
-            | echo_func_expr
-            | assert_func_expr
-
-_atom_arith_expr: _atomic_expr
-                | arithmetic_operation
-
-_atom_arith_tern_expr: _atom_arith_expr
-                     | ternary
-
-_atom_arith_tern_rel_expr: _atom_arith_tern_expr
-                    | relational_operation
-
-_expr: | _atom_arith_tern_rel_expr
-       | logical_operation
 
 _element: number
         | built_in_var
@@ -88,27 +114,21 @@ _element: number
         | string
         | iterator
 
-parenth_expr: "(" _expr ")"
+parenth_expr: "(" expr ")"
 indexed_expr: _meta_element "[" index "]"
 element_attribute: _meta_element "." attribute
-not_expr: "!" _atomic_expr
-index: _expr
-echo_func_expr: echo_func _expr
-echo_func: "echo" "(" _arglist ")"
-assert_func_expr: assert_func _expr
+not_expr: "!" atomic_expr
+index: expr
+assert_func_expr: assert_func expr
 assert_func: "assert" "(" _arglist ")"
 
-signed_expr: sign _atomic_expr
+signed_expr: sign atomic_expr
 sign: "+"  -> plus
     | "-"  -> minus
 
-arithmetic_operation: _atomic_expr (arithmetic_operator _atomic_expr)+
-ternary: condition "?" _atom_arith_tern_expr ":" _atom_arith_tern_expr
-relational_operation: _atom_arith_tern_expr (relational_operator _atom_arith_tern_expr)+
-logical_operation: _atom_arith_tern_rel_expr (logical_operator _atom_arith_tern_rel_expr)+
-let_expr: _let_header _expr
-
-condition: _expr
+// let_expr gets a lower priority so that in list-comprehension context the
+// parser prefers completing lc_let_expr over reducing let_expr prematurely.
+let_expr.-1: _let_header expr
 
 built_in_var: "true" -> true
             | "false" -> false
@@ -120,9 +140,32 @@ attribute: ATTRIBUTE
 number: NUMBER
 string: ESCAPED_STRING
 
-//list comp expressions take priprity so correct version of let is used.
+// Operator rules -- split by precedence level to avoid ambiguity.
+logical_or_op: "||" -> logical_or
+logical_and_op: "&&" -> logical_and
+
+arith_add_op: "+" -> plus
+            | "-" -> minus
+arith_mul_op: "*" -> multiply
+            | "/" -> divide
+            | "%" -> modulo
+arith_pow_op: "^" -> power
+
+relational_operator: "<"   -> less_than
+                   | "<="  -> less_eq
+                   | "=="  -> equal
+                   | "!="  -> not_equal
+                   | ">="  -> great_eq
+                   | ">"   -> greater_than
+
+modifier: "*" -> disable
+        | "!" -> show_only
+        | "#" -> highlight
+        | "%" -> transparent
+
+//list comp expressions take priority so correct version of let is used.
 _expr_or_lcomp_expr: list_comp_expr
-                   | _expr
+                   | expr
 
 
 //list comprehension expressions
@@ -134,65 +177,48 @@ list_comp_expr: lc_for
 
 //list comprehension version of for and if
 lc_for: _for_header _expr_or_lcomp_expr
-lc_if: _if_header _expr_or_lcomp_expr [else _expr_or_lcomp_expr]
+lc_if: _if_header _expr_or_lcomp_expr [else [_expr_or_lcomp_expr]]
 
 //list comprehension each statement
-lc_each: "each "_expr_or_lcomp_expr
+lc_each: "each" _expr_or_lcomp_expr
 
 //There is not really a list comprehension let. But it is needed because it can be used in
 // the middle of a list comp and needs to match another list comp afterwards
 lc_let_expr: _let_header _expr_or_lcomp_expr
 
 //The "c-style" list comprehension for - This one hurts my head!
-c_style_for_assignment: "(" control_assignment_list ";" condition ";" control_assignment_list ")"
+c_style_for_assignment: "(" control_assignment_list ";" expr ";" control_assignment_list ")"
 lc_for_c_style: "for" c_style_for_assignment _expr_or_lcomp_expr
 
 list: "[" [list_item ("," list_item)*] "]"
-list_item: _expr_or_lcomp_expr
-iterator: "[" _expr (":" _expr)~1..2 "]"
+list_item: _expr_or_lcomp_expr |
+iterator: "[" expr (":" expr)~1..2 "]"
 
 //openscad doesn't really have attributes but they are allowing .x .y .z to index
 //I call this attribute for lack of a better name.
 ATTRIBUTE: /[a-zA-Z_$][a-zA-Z0-9_]*/
+// VARIABLE stays at default priority. A custom NUMBER with a negative lookahead
+// (?![a-zA-Z_]) prevents it from matching when a letter follows the digits, so
+// identifiers starting with a digit (like `6led_camera_dict`, valid in OpenSCAD)
+// are correctly handed to VARIABLE instead of being split as NUMBER('6') + VARIABLE.
+// Scientific notation (e.g. 1e-2) still works because the exponent is consumed as
+// part of the number before the lookahead is tested.
+NUMBER: /(?:[0-9]+(?:\.[0-9]*)?(?:[eE][+-]?[0-9]+)?|\.[0-9]+(?:[eE][+-]?[0-9]+)?)(?![a-zA-Z_])/
 VARIABLE: /(?:\$|(?:[0-9]*)?[a-zA-Z_])[a-zA-Z0-9_]*/
-MOD_CALL_NAME: /(?:\$|(?:[0-9]*)?[a-zA-Z_])[a-zA-Z0-9_]*/
-FUNC_CALL_NAME: /(?!let[^a-zA-Z0-9_])(?:\$|(?:[0-9]*)?[a-zA-Z_])[a-zA-Z0-9_]*/
-mod_name: MOD_CALL_NAME
-func_name: FUNC_CALL_NAME
+mod_name: VARIABLE
+func_name: VARIABLE
 _arglist: arg ("," arg)*
 _mod_call_header: mod_name "(" _arglist")"
 _func_call_header: func_name "(" _arglist")"
-arg: _expr | kwarg
-
-arithmetic_operator: "+"  -> plus
-                   | "-"  -> minus
-                   | "*"  -> multiply
-                   | "/"  -> divide
-                   | "%"  -> modulo
-                   | "^"  -> power
-
-relational_operator: "<"   -> less_than
-                   | "<="  -> less_eq
-                   | "=="  -> equal
-                   | "!="  -> not_equal
-                   | ">="  -> great_eq
-                   | ">"   -> greater_than
-
-logical_operator: "&&" -> logical_and
-                | "||" -> logical_or
-
-modifier: "*" -> disable
-        | "!" -> show_only
-        | "#" -> highlight
-        | "%" -> transparent
+// arg allows an empty production to support zero-argument calls like foo()
+arg: expr | kwarg |
 
 _use_inc_statement: (use_statement|include_statement)
 use_statement: "use" "<" FILENAME ">"
 include_statement: "include" "<" FILENAME ">"
-FILENAME: /[^>;\n]+/
+FILENAME: /[^>;\x0A]+/
 TERMINATION: ";"
-%import common.ESCAPED_STRING
-%import common.NUMBER
+
 %import common.ESCAPED_STRING
 %import common.WS
 COMMENT: /\/\/[^\n]*/
