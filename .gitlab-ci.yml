@@ -31,6 +31,16 @@ ruff-format:
   script:
     - ruff format --check
 
+integration_test:
+  stage: test
+  extends: .python
+  script:
+    - bash tests/integration_test.sh
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /skip-integration/
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
 unit_test:
   stage: test
   extends: .python
