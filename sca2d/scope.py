@@ -356,9 +356,20 @@ class ScopeContents:
 
         control_scope = control_tree.children[1]
         self._add_control_scope(control_scope)
-        if len(control_tree.children) > 2:
-            # If we are here then the if statement had an else
-            control_scope = control_tree.children[3]
+
+        # Older lark-parser omitted None children entirely, resulting in length 2, 3 or 4.
+        # In lark>=1.0.0, optional grammar matches result in `None` instead of being omitted.
+        # If there's an `else`, length is 4. If no `else`, length is 3 with `children[2]` as `None`.
+        has_else = control_tree.children[2] is not None
+
+        if has_else:
+            # Depending on if it's a block or a single TERMINATION token,
+            # the scope will be at index 3
+            if len(control_tree.children) > 3:
+                control_scope = control_tree.children[3]
+            else:
+                control_scope = control_tree.children[2]
+
             self._add_control_scope(control_scope)
 
     def _parse_use_include(self, statement_tree):
