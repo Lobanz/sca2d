@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-OPENFLEXURE_ARCHIVE="https://gitlab.com/openflexure/openflexure-microscope/-/archive/HEAD/openflexure-microscope-HEAD.tar.gz"
+OPENFLEXURE_PROJECT="openflexure%2Fopenflexure-microscope"
+OPENFLEXURE_SHA=$(cat "$(dirname "$0")/openflexure_pin")
+OPENFLEXURE_ARCHIVE="https://gitlab.com/openflexure/openflexure-microscope/-/archive/$OPENFLEXURE_SHA/openflexure-microscope-$OPENFLEXURE_SHA.tar.gz"
 
 WORK_DIR=$(mktemp -d)
 trap 'rm -rf "$WORK_DIR"' EXIT
 
-echo "=== Downloading openflexure-microscope openscad/ ==="
+echo "=== Downloading openflexure-microscope ($OPENFLEXURE_SHA) openscad/ ==="
 mkdir -p "$WORK_DIR/repo"
 curl -sL "$OPENFLEXURE_ARCHIVE" \
-    | tar -xz --strip-components=2 -C "$WORK_DIR/repo" "openflexure-microscope-HEAD/openscad"
+    | tar -xz --strip-components=2 -C "$WORK_DIR/repo" "openflexure-microscope-$OPENFLEXURE_SHA/openscad"
 
 echo "=== Running sca2d (MR branch) ==="
 sca2d "$WORK_DIR/repo" > "$WORK_DIR/mr.out" || true
