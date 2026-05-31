@@ -119,7 +119,7 @@ indexed_expr: _meta_element "[" index "]"
 element_attribute: _meta_element "." attribute
 not_expr: "!" atomic_expr
 index: expr
-assert_func_expr: assert_func expr
+assert_func_expr: assert_func [expr]
 assert_func: "assert" "(" _arglist ")"
 
 signed_expr: sign atomic_expr

@@ -897,12 +897,15 @@ class AssertExprScope(ExprScope):
     """
 
     def _parse_scope(self, overload_tree=None):
-        """The scope has two elements these are the assert call and the following expression"""
+        """The scope has two elements: the assert call and an optional following expression.
+        The following expression may be absent when assert is used as a standalone
+        expression (e.g. as a ternary arm: cond ? assert(false, msg) : value)."""
 
         assert_call_args = self._tree.children[0].children
         self._parse_assert_call_args(assert_call_args)
-        final_expr = self._tree.children[1]
-        self._parse_expression(final_expr)
+        final_expr = self._tree.children[1] if len(self._tree.children) > 1 else None
+        if final_expr is not None:
+            self._parse_expression(final_expr)
 
     def _parse_assert_call_args(self, assert_call_args):
         if len(assert_call_args) == 1:
