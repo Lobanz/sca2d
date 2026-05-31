@@ -273,7 +273,7 @@ MESSAGES = {
     "I4001": "File %s has no docstring.",
     "I4002": "Module %s has no docstring.",
     "I4003": "Function %s has no docstring.",
-    "I4004": "Documented args %s do not match defined args %s.",
+    "I4004": "Documented args %s do not match defined args %s (check %s).",
     "I4005": "No return documented for function.",
     "I4006": "%s returns documented for function only 1 expected.",
     "I4007": "The first definition and the file are sharing a docstring. Not assigning to definition.",

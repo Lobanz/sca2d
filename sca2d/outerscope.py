@@ -196,9 +196,12 @@ class OuterScope(ScopeContents):
         doc_args_set = set(doc_args)
         if len(doc_args) != len(doc_args_set):
             self._record_message("I4008", definition.tree)
-        def_args = {arg.name for arg in definition.arguments}
-        if doc_args_set != def_args:
-            self._record_message("I4004", definition.tree, (doc_args, def_args))
+        def_args = [arg.name for arg in definition.arguments]
+        odd_args = doc_args_set.symmetric_difference(def_args)
+        if odd_args:
+            self._record_message(
+                "I4004", definition.tree, (doc_args, def_args, sorted(odd_args))
+            )
         if isinstance(definition, FunctionDef):
             n_returns = len(utilities.RETURN_REGEX.findall(definition.docs))
             if n_returns == 0:
