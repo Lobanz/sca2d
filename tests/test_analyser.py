@@ -552,3 +552,55 @@ class AnalyserTestCase(unittest.TestCase):
                     f"Parse/analysis failed for {snippet!r}: "
                     f"{[m.code for m in messages]}",
                 )
+
+    def test_echo_func_expr(self):
+        """echo(msg) expr -- the pass-through form where echo wraps a value and
+        returns it -- must analyse without errors in all valid positions."""
+        snippets = [
+            # function body: echo wraps the return value
+            ('function foo() = echo("result") 5;', []),
+            # let assignment value: echo wraps an integer
+            ('x = let(i = echo("i") 1) i + 1;', []),
+            # let body expression: echo wraps the result
+            ('function bar() = let(i=echo("a")1, j=echo("b")2) echo("sum") i+j;', []),
+        ]
+        for snippet, expected_codes in snippets:
+            with self.subTest(snippet=snippet):
+                success, messages = self.analyser.analyse_code(
+                    snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+                )
+                self.assertEqual(
+                    success, 1, f"Failed for {snippet!r}: {[m.code for m in messages]}"
+                )
+                self.assertEqual(
+                    [m.code for m in messages],
+                    expected_codes,
+                    f"Unexpected messages for {snippet!r}",
+                )
+
+    def test_echo_func_expr_tracks_variables(self):
+        """Variables used inside echo(args) and in the following expression
+        must be recognised; undefined ones must produce E2001."""
+        # All variables defined -- no errors
+        ok = 'msg="hi"; x=1; y = echo(msg) x + 1;'
+        success, messages = self.analyser.analyse_code(
+            ok, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
+        self.assertEqual(success, 1)
+        self.assertEqual([m.code for m in messages if m.code.startswith("E")], [])
+
+        # Undefined variable in the echo argument
+        bad_arg = "y = echo(undefined_msg) 1;"
+        success, messages = self.analyser.analyse_code(
+            bad_arg, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
+        self.assertEqual(success, 1)
+        self.assertIn("E2001", [m.code for m in messages])
+
+        # Undefined variable in the following expression
+        bad_expr = 'y = echo("ok") undefined_val + 1;'
+        success, messages = self.analyser.analyse_code(
+            bad_expr, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
+        self.assertEqual(success, 1)
+        self.assertIn("E2001", [m.code for m in messages])

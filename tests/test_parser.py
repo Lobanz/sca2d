@@ -55,6 +55,20 @@ class ParserTestCase(unittest.TestCase):
         self.parser.parse("for (i=[1,2]) echo(i);")
         self.parser.parse("module foo(x){ echo(x); }")
 
+    def test_echo_func_expr(self):
+        """echo(msg) expr -- the pass-through form -- must parse in all positions
+        where an expression is valid: function body, let assignment, let body."""
+        # function body
+        self.parser.parse('function foo() = echo("msg") 5;')
+        # let assignment value
+        self.parser.parse('x = let(i = echo("i") 1) i + 1;')
+        # let body expression
+        self.parser.parse(
+            'function bar() = let(i=echo("i")1, j=echo("j")2) echo("result") i+j;'
+        )
+        # echo with no following expression (standalone, like assert)
+        self.parser.parse('x = true ? echo("warn") : 1;')
+
     def test_assert_as_module_call(self):
         """assert() must parse as a regular module call as well as inline."""
         self.parser.parse('assert(x > 0, "error");')
