@@ -2,6 +2,8 @@ stages:
   - analysis
   - test
 
+variables:
+  PYTHONUNBUFFERED: "1"
 include:
   - template: Code-Quality.gitlab-ci.yml
 
