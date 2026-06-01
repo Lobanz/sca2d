@@ -28,6 +28,7 @@ dev = [
   "ruff",
   "coverage",
   "codespell",
+  "python-gitlab",
 ]
 
 [project.urls]

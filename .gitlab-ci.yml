@@ -35,17 +35,15 @@ integration_test:
   stage: test
   extends: .python
   script:
-    - bash tests/integration_test.sh
+    - python tests/integration_test.py
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /skip-integration/
-      when: never
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
 check_openflexure_pin_age:
   stage: test
   extends: .python
   script:
-    - bash tests/check_openflexure_pin_age.sh
+    - python tests/check_openflexure_pin_age.py
   allow_failure: true
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
