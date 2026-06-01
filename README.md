@@ -70,7 +70,7 @@ To enable automatic documentation parsing and example image generation, SCA2D de
 
 - Use `/* */`-style C comments for docstrings.
 - Do **not** include leading `*`s on each line.
-- Document parameters using Python-style directives:
+- Document parameters using Python-style directives (without indentation):
   - `:param arg1: Description of the argument`
   - `:return:` or `:returns:` to describe return values
   - `:assert condition:` to describe assertions or expected conditions (in place of `:raises:`)
