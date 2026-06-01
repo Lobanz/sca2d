@@ -2,12 +2,12 @@
 """Integration test: compare sca2d output between the MR branch and master."""
 
 import difflib
+import io
 import os
 import subprocess
 import sys
 import tarfile
 import tempfile
-import urllib.request
 from pathlib import Path
 
 import gitlab
@@ -35,20 +35,23 @@ def check_skip_label() -> bool:
 
 
 def download_openscad(sha: str, dest: Path) -> None:
-    archive_url = (
-        f"https://gitlab.com/{OPENFLEXURE_PROJECT}/-/archive/{sha}/"
-        f"openflexure-microscope-{sha}.tar.gz"
-    )
-    prefix = f"openflexure-microscope-{sha}/openscad/"
+    gl = gitlab.Gitlab("https://gitlab.com")
+    openflexure = gl.projects.get(OPENFLEXURE_PROJECT)
+
     print(f"=== Downloading openflexure-microscope ({sha}) openscad/ ===")
-    with urllib.request.urlopen(archive_url) as response:
-        with tarfile.open(fileobj=response, mode="r|gz") as tf:
-            for member in tf:
-                if not member.name.startswith(prefix):
-                    continue
-                member.name = member.name[len(prefix) :]
-                if member.name:
-                    tf.extract(member, dest)
+    archive = openflexure.repository_archive(sha=sha, format="tar.gz")
+    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as tf:
+        first_file = tf.next()
+        if first_file is None:
+            raise ValueError("Archive is empty")
+        root_dir = first_file.name
+        prefix = f"{root_dir}/openscad/"
+        for member in tf:
+            if not member.name.startswith(prefix):
+                continue
+            member.name = member.name[len(prefix) :]
+            if member.name:
+                tf.extract(member, dest)
 
 
 def run_sca2d(target_dir: Path) -> str:
