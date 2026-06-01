@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Integration test: compare sca2d output between the MR branch and master."""
 
+import argparse
 import difflib
 import io
 import os
@@ -17,14 +18,32 @@ IN_CI = bool(os.environ.get("CI", ""))
 
 OPENFLEXURE_PROJECT = "openflexure/openflexure-microscope"
 DEFAULT_BRANCH = os.environ.get("CI_DEFAULT_BRANCH", "master")
-PROJECT_URL = os.environ.get(
-    "CI_MERGE_REQUEST_PROJECT_URL",
-    os.environ.get(
-        "CI_PROJECT_URL",
-        "https://gitlab.com/bath_open_instrumentation_group/sca2d",
-    ),
+PROJECT_URL = (
+    "git+"
+    + os.environ.get(
+        "CI_MERGE_REQUEST_PROJECT_URL",
+        os.environ.get(
+            "CI_PROJECT_URL",
+            "https://gitlab.com/bath_open_instrumentation_group/sca2d",
+        ),
+    )
+    + f"@{DEFAULT_BRANCH}"
 )
 PROJECT_ROOT = Path(__file__).parent.parent
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Integration test for sca2d",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    parser.add_argument(
+        "--project_url",
+        default=PROJECT_URL,
+        help="URL of the sca2d project to test against (for pip install), "
+        "can be a directory, package name, or git URL.",
+    )
+    return parser.parse_args()
 
 
 def check_skip_label() -> bool:
@@ -78,6 +97,8 @@ def run_sca2d(executable: Path, target_dir: Path) -> str:
 
 
 def main() -> None:
+    args = parse_args()
+
     if check_skip_label():
         print("skip-integration label is set — skipping integration test.")
         sys.exit(0)
@@ -85,8 +106,8 @@ def main() -> None:
     pin_file = Path(__file__).parent / "openflexure_pin"
     sha = pin_file.read_text().strip()
 
-    with tempfile.TemporaryDirectory() as work_dir:
-        work_dir = Path(work_dir)
+    with tempfile.TemporaryDirectory() as work_dir_name:
+        work_dir = Path(work_dir_name)
         repo_dir = work_dir / "repo"
         repo_dir.mkdir()
         download_openscad(sha, repo_dir)
@@ -95,10 +116,7 @@ def main() -> None:
         mr_sca2d = make_sca2d_venv(work_dir / "mr_venv", str(PROJECT_ROOT))
 
         print(f"=== Installing sca2d ({DEFAULT_BRANCH} branch) ===")
-        master_sca2d = make_sca2d_venv(
-            work_dir / "master_venv",
-            f"git+{PROJECT_URL}@{DEFAULT_BRANCH}",
-        )
+        master_sca2d = make_sca2d_venv(work_dir / "master_venv", args.project_url)
 
         print("=== Running sca2d (MR branch) ===")
         mr_out = run_sca2d(mr_sca2d, repo_dir)
