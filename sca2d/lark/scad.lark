@@ -59,32 +59,40 @@ _scoped_block: "{" [_code_block] "}"
 // never appear as named tree nodes.  Named operations (ternary, logical_operation,
 // etc.) are created via -> aliases.  Levels run from lowest to highest precedence.
 
+// expr = any expression
+// Created by adding the ternary, the lowest precedence expression.
 // Ternary -- right-associative, lowest precedence.
 // The condition is the lor expression immediately before "?".
 ?expr: lor
      | lor "?" expr ":" expr -> ternary
 
+// lor =  any expression up to and including logical-or precedence
 // Logical OR -- left-associative
 ?lor: land
     | lor logical_or_op land -> logical_operation
 
+// land = any expression up to and including logical-and precedence
 // Logical AND -- left-associative
 ?land: cmp
      | land logical_and_op cmp -> logical_operation
 
+// cmp = any expression up to and including comparison precedence
 // Relational / comparison -- left-associative
 ?cmp: add
     | cmp relational_operator add -> relational_operation
 
+// add = any expression up to and including additive precedence
 // Additive arithmetic -- left-associative
 ?add: mul
     | add arith_add_op mul -> arithmetic_operation
 
+// mul = any expression up to and including multiplicative precedence
 // Multiplicative arithmetic -- left-associative
 ?mul: pow
     | mul arith_mul_op pow -> arithmetic_operation
 
-// Power -- left-associative (matches OpenSCAD behaviour)
+// pow = any expression up to and including power precedence
+// Power -- left-associative
 ?pow: atomic_expr
     | pow arith_pow_op atomic_expr -> arithmetic_operation
 
