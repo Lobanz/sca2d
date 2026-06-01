@@ -94,10 +94,12 @@ _scoped_block: "{" [_code_block] "}"
      | let_expr
      | signed_expr
      | not_expr
-// echo_func_expr is removed: "echo" as a string literal became a global keyword,
-// blocking its use as a module/function name. echo(args) is now a regular
-// function_call. assert_func_expr is kept with the inline "assert" string
-// literal, which is safe because assert in expression context is distinct.
+// echo_func_expr and assert_func_expr use "echo"/"assert" string literals, making
+// them keywords in expression context. The optional [expr] lets them appear as
+// standalone expressions (e.g. ternary arms) as well as wrapping a value.
+// The LALR contextual lexer keeps them out of statement-start states, so plain
+// module calls  echo(...);  and  assert(...);  continue to work via VARIABLE.
+     | echo_func_expr
      | assert_func_expr
 
 //anything that acts like an element and hence can be indexed
@@ -119,6 +121,8 @@ indexed_expr: _meta_element "[" index "]"
 element_attribute: _meta_element "." attribute
 not_expr: "!" atomic_expr
 index: expr
+echo_func_expr: echo_func [expr]
+echo_func: "echo" "(" _arglist ")"
 assert_func_expr: assert_func [expr]
 assert_func: "assert" "(" _arglist ")"
 
@@ -176,8 +180,20 @@ list_comp_expr: lc_for
               | lc_let_expr
 
 //list comprehension version of for and if
-lc_for: _for_header _expr_or_lcomp_expr
-lc_if: _if_header _expr_or_lcomp_expr [else [_expr_or_lcomp_expr]]
+// These use their own named condition/vars rules (not _if_header/_for_header)
+// so the LALR automaton builds separate states for lc_if/lc_for vs module if/for.
+// Without this separation, the shared state would expose expression-level
+// terminals (like the ECHO keyword from echo_func_expr) in module-body positions,
+// breaking plain echo()/assert() module calls after if/for.
+lc_for: "for" "(" lc_for_vars ")" _expr_or_lcomp_expr
+?lc_for_vars: control_assignment_list
+lc_if: "if" "(" lc_if_cond ")" _expr_or_lcomp_expr [lc_else [_expr_or_lcomp_expr]]
+?lc_if_cond: expr
+// lc_else uses a separate rule from else so that after the "else" keyword the
+// LALR automaton enters a different state for lc_if vs module-level if.
+// Without this, the shared "after-else" state exposes expression-level terminals
+// (like ECHO from echo_func_expr) in module-body positions.
+lc_else: "else" -> else
 
 //list comprehension each statement
 lc_each: "each" _expr_or_lcomp_expr

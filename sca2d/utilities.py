@@ -231,7 +231,8 @@ def get_all_tokens(tree, exclude_trees=None):
         if isinstance(child, Tree):
             tokens += get_all_tokens(child, exclude_trees=exclude_trees)
         else:
-            tokens.append(child)
+            if child is not None:
+                tokens.append(child)
     return tokens
 
 
