@@ -93,7 +93,7 @@ def get_constituents_of_expr(expr, record_message):
         "assert_func_expr",
         "function_literal",
     ]
-    excluded_trees = complex_tree_types + ["echo_func"]
+    excluded_trees = complex_tree_types
     if expr.data == "function_call":
         return [], [expr], []
     if expr.data in complex_tree_types:
@@ -104,7 +104,9 @@ def get_constituents_of_expr(expr, record_message):
     check_lists(list_trees, record_message)
     # Assigned vars are excluded when searching for variable tokens as they are keywords in function assignment
     var_tokens = get_all_matching_tokens(
-        expr, "VARIABLE", exclude_trees=excluded_trees + ["assigned_var"]
+        expr,
+        "VARIABLE",
+        exclude_trees=excluded_trees + ["assigned_var", "function_call"],
     )
     func_trees = get_all_matching_subtrees(
         expr, "function_call", exclude_trees=excluded_trees
@@ -229,7 +231,8 @@ def get_all_tokens(tree, exclude_trees=None):
         if isinstance(child, Tree):
             tokens += get_all_tokens(child, exclude_trees=exclude_trees)
         else:
-            tokens.append(child)
+            if child is not None:
+                tokens.append(child)
     return tokens
 
 

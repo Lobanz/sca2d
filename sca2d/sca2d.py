@@ -26,7 +26,7 @@ class ScadParser:
 
         with open(scad_lark_filename, "r") as scad_lark_file:
             scad_lark = scad_lark_file.read()
-        return Lark(scad_lark, propagate_positions=True)
+        return Lark(scad_lark, propagate_positions=True, parser="lalr")
 
     def parse(self, scad):
         """

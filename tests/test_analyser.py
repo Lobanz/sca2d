@@ -200,6 +200,47 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
 
+    def test_assert_standalone_in_ternary_arm(self):
+        """assert(cond, msg) used as the sole expression in a ternary arm
+        (no following expression) must parse and be analysed correctly.
+        This is the pattern: condition ? assert(false, msg) : fallback"""
+        # Basic case -- no analysis errors expected
+        snippets = [
+            'x = true ? assert(false, "err") : 1;',
+            'function f(x) = (x < 0) ? assert(false, "negative") : x;',
+        ]
+        for snippet in snippets:
+            with self.subTest(snippet=snippet):
+                success, messages = self.analyser.analyse_code(
+                    snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+                )
+                self.assertEqual(
+                    success, 1, f"Failed for {snippet!r}: {[m.code for m in messages]}"
+                )
+                fatal = [m for m in messages if m.code.startswith("F")]
+                self.assertEqual(fatal, [])
+
+    def test_assert_standalone_in_ternary_arm_tracks_variables(self):
+        """Variables referenced inside a standalone assert() arm must be
+        recognised as used (no spurious W2007) and must be checked for
+        definition (E2001 if actually undefined)."""
+        # Defined variable used inside assert -- no errors
+        ok_snippet = 'name="x"; x = true ? assert(false, str("bad: ", name)) : name;'
+        success, messages = self.analyser.analyse_code(
+            ok_snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
+        self.assertEqual(success, 1)
+        error_codes = [m.code for m in messages if m.code.startswith("E")]
+        self.assertEqual(error_codes, [], f"Unexpected errors: {error_codes}")
+
+        # Undefined variable inside assert -- must raise E2001
+        bad_snippet = 'x = true ? assert(false, str("bad: ", undefined_var)) : 1;'
+        success, messages = self.analyser.analyse_code(
+            bad_snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
+        self.assertEqual(success, 1)
+        self.assertIn("E2001", [m.code for m in messages])
+
     def test_inline_assert_with_complex_expr_and_undefined_var(self):
         """Test assert statement in a complex expression does not affect undefined variables"""
         snippets = [
@@ -472,3 +513,94 @@ class AnalyserTestCase(unittest.TestCase):
                 self.assertEqual(
                     set(message_codes), set(codes), f"Actual codes {message_codes}"
                 )
+
+    def test_digit_starting_identifier(self):
+        """Identifiers that start with a digit (e.g. 6led_camera_dict) must parse and
+        be treated as a single token, not split into NUMBER + VARIABLE."""
+        # A function with a digit-starting name defined and called in the same snippet.
+        snippet = "function 6pack(n) = n * 6; x = 6pack(3);"
+        success, messages = self.analyser.analyse_code(
+            snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
+        self.assertEqual(success, 1)
+        # 6pack is defined and used, so no undefined-variable/function errors expected.
+        error_codes = [m.code for m in messages if m.code.startswith("E")]
+        self.assertEqual(error_codes, [])
+
+    def test_echo_and_assert_as_builtin_module_calls(self):
+        """echo() and assert() are built-in modules and must parse as ordinary module
+        calls in any statement context without producing spurious analysis errors."""
+        snippets = [
+            'echo("hello");',
+            "echo(x, y);",
+            "x=1; echo(x);",
+            "if (true) echo(42);",
+            "for (i=[1,2,3]) echo(i);",
+            'module foo(){ echo("inside"); }',
+            "assert(true);",
+            'assert(x > 0, "msg"); x=1;',
+            'module bar(x){ assert(x > 0, "x must be positive"); }',
+        ]
+        for snippet in snippets:
+            with self.subTest(snippet=snippet):
+                success, messages = self.analyser.analyse_code(
+                    snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+                )
+                self.assertEqual(
+                    success,
+                    1,
+                    f"Parse/analysis failed for {snippet!r}: "
+                    f"{[m.code for m in messages]}",
+                )
+
+    def test_echo_func_expr(self):
+        """echo(msg) expr -- the pass-through form where echo wraps a value and
+        returns it -- must analyse without errors in all valid positions."""
+        snippets = [
+            # function body: echo wraps the return value
+            ('function foo() = echo("result") 5;', []),
+            # let assignment value: echo wraps an integer
+            ('x = let(i = echo("i") 1) i + 1;', []),
+            # let body expression: echo wraps the result
+            ('function bar() = let(i=echo("a")1, j=echo("b")2) echo("sum") i+j;', []),
+        ]
+        for snippet, expected_codes in snippets:
+            with self.subTest(snippet=snippet):
+                success, messages = self.analyser.analyse_code(
+                    snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+                )
+                self.assertEqual(
+                    success, 1, f"Failed for {snippet!r}: {[m.code for m in messages]}"
+                )
+                self.assertEqual(
+                    [m.code for m in messages],
+                    expected_codes,
+                    f"Unexpected messages for {snippet!r}",
+                )
+
+    def test_echo_func_expr_tracks_variables(self):
+        """Variables used inside echo(args) and in the following expression
+        must be recognised; undefined ones must produce E2001."""
+        # All variables defined -- no errors
+        ok = 'msg="hi"; x=1; y = echo(msg) x + 1;'
+        success, messages = self.analyser.analyse_code(
+            ok, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
+        self.assertEqual(success, 1)
+        self.assertEqual([m.code for m in messages if m.code.startswith("E")], [])
+
+        # Undefined variable in the echo argument
+        bad_arg = "y = echo(undefined_msg) 1;"
+        success, messages = self.analyser.analyse_code(
+            bad_arg, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
+        self.assertEqual(success, 1)
+        self.assertIn("E2001", [m.code for m in messages])
+
+        # Undefined variable in the following expression
+        bad_expr = 'y = echo("ok") undefined_val + 1;'
+        success, messages = self.analyser.analyse_code(
+            bad_expr, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
+        self.assertEqual(success, 1)
+        self.assertIn("E2001", [m.code for m in messages])
