@@ -2,6 +2,8 @@ stages:
   - analysis
   - test
 
+variables:
+  PYTHONUNBUFFERED: "1"
 include:
   - template: Code-Quality.gitlab-ci.yml
 
@@ -30,6 +32,23 @@ ruff-format:
   extends: .python
   script:
     - ruff format --check
+
+integration_test:
+  stage: test
+  extends: .python
+  script:
+    - python tests/integration_test.py
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+check_openflexure_pin_age:
+  stage: test
+  extends: .python
+  script:
+    - python tests/check_openflexure_pin_age.py
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
 unit_test:
   stage: test
