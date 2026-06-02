@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.4.0
+
+Thanks to @Felixoid for the bulk of the work for v0.4.0.
+
+* Move from `lark-parser` to maintained `lark` package.
+* Add integration testing against the OpenFlexure Microscope Codebase.
+* Remove ambiguous grammar and switch from Earley parser to LALR(1) parser (Resulting in 20-25x speed up!)
+
 ## v0.3.1
 
 * Bugfix: Fix docstring regex being incredibly slow if a lot of top level code precedes a module/function definition.

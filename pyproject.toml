@@ -1,6 +1,6 @@
 [project]
 name = "sca2d"
-version = "0.3.1"
+version = "0.4.0"
 authors = [
   { name="Julian Stirling", email="julian@julianstirling.co.uk" },
 ]
