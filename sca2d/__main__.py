@@ -27,10 +27,14 @@ def parse_args(cli_arguments=None):
         description="SCA2D - A static code analyser for OpenSCAD."
     )
     parser.add_argument(
-        "file_or_dir_name",
+        "paths",
         metavar="<file_or_dir_name>",
         type=str,
-        help="The .scad file to analyse or the directory to analyse.",
+        nargs="+",
+        help=(
+            "The .scad files or directories to analyse. All are analysed in one "
+            "run, so a library used by several files is parsed only once."
+        ),
     )
     parser.add_argument(
         "--output-tree",
@@ -78,13 +82,11 @@ def parse_args(cli_arguments=None):
     return parser.parse_args(cli_arguments)
 
 
-def _run_on_file(args, analyser):
+def _run_on_file(filename, args, analyser):
     [parsed, all_messages] = analyser.analyse_file(
-        args.file_or_dir_name, output_tree=args.output_tree, ignore_list=args.ignore
+        filename, output_tree=args.output_tree, ignore_list=args.ignore
     )
-    print_messages(all_messages, args.file_or_dir_name, args.colour, args.debug)
-    if args.docs:
-        print("Can only generate docs when running on a directory.")
+    print_messages(all_messages, filename, args.colour, args.debug)
     return [parsed, all_messages]
 
 
@@ -98,10 +100,10 @@ def _get_all_scad_files(dir_name):
     return scad_files
 
 
-def _run_on_dir(args, analyser):
+def _run_on_dir(dir_name, args, analyser):
     parsed = True
     all_messages = []
-    scad_files = _get_all_scad_files(args.file_or_dir_name)
+    scad_files = _get_all_scad_files(dir_name)
     for scad_filename in scad_files:
         [file_parsed, file_messages] = analyser.analyse_file(
             scad_filename, output_tree=args.output_tree, ignore_list=args.ignore
@@ -135,15 +137,23 @@ def main(cli_arguments=None):
     analysis to the screen
     """
     args = parse_args(cli_arguments)
-    analyser = Analyser(verbose=args.verbose)
-    if os.path.isfile(args.file_or_dir_name):
-        [_, all_messages] = _run_on_file(args, analyser)
-
-    elif os.path.isdir(args.file_or_dir_name):
-        [_, all_messages] = _run_on_dir(args, analyser)
-    else:
-        print("Cannot find file or directory!")
+    missing = [path for path in args.paths if not os.path.exists(path)]
+    if missing:
+        print(f"Cannot find file or directory: {', '.join(missing)}")
         sys.exit(-1)
+    if args.docs and not (len(args.paths) == 1 and os.path.isdir(args.paths[0])):
+        print("Can only generate docs when running on a single directory.")
+        args.docs = False
+
+    # One analyser for every path, so its parse cache is shared between them.
+    analyser = Analyser(verbose=args.verbose)
+    all_messages = []
+    for path in args.paths:
+        if os.path.isdir(path):
+            [_, messages] = _run_on_dir(path, args, analyser)
+        else:
+            [_, messages] = _run_on_file(path, args, analyser)
+        all_messages += messages
 
     message_summary = count_messages(all_messages)
     print(message_summary)
