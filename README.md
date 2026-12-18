@@ -51,6 +51,14 @@ To analyse all `.scad` files in a directory run:
 
 This will also print any code messages to the screen.
 
+Several files and directories can be analysed in one run:
+
+    sca2d lib parts/bracket.scad config/print.scad
+
+Libraries they share, such as BOSL2, are parsed once for the whole run rather
+than once per file, so this is much faster than running SCA2D on each file in
+turn.
+
 **To also generate documentation run.**
 
     sca2d --docs dir_path.
