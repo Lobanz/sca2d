@@ -125,22 +125,28 @@ class ScadDef:
             messages.append(["W3001", call.tree])
         elif n_args_called < n_args - n_kwargs:
             messages.append(["W3002", call.tree])
-        else:
-            assigned = [0] * n_args
-            for i, arg in enumerate(call.assigned_arguments):
-                if isinstance(arg, UnnamedArgument):
+        count_ok = not messages
+
+        # Each argument is checked whatever the count: a misspelled keyword
+        # (W3003) or an argument given twice (W3005) is a mistake either way.
+        assigned = [0] * n_args
+        for i, arg in enumerate(call.assigned_arguments):
+            if isinstance(arg, UnnamedArgument):
+                # A positional argument past the last parameter is already W3001.
+                if i < n_args:
                     assigned[i] += 1
-                else:
-                    if arg in self._arg_definition:
-                        assigned[self._arg_definition.index(arg)] += 1
-                    elif not arg.is_special():
-                        messages.append(["W3003", arg.tree, [arg.name]])
-            for arg, times_assigned in zip(self._arg_definition, assigned):
-                if times_assigned == 0:
-                    if not arg.is_kwarg:
-                        messages.append(["W3004", call.tree, [arg.name]])
-                if times_assigned > 1:
-                    messages.append(["W3005", call.tree, [arg.name]])
+            else:
+                if arg in self._arg_definition:
+                    assigned[self._arg_definition.index(arg)] += 1
+                elif not arg.is_special():
+                    messages.append(["W3003", arg.tree, [arg.name]])
+        for arg, times_assigned in zip(self._arg_definition, assigned):
+            # A missing required argument is already reported as W3002 when the
+            # count is short, so W3004 names it only when the count passed.
+            if times_assigned == 0 and not arg.is_kwarg and count_ok:
+                messages.append(["W3004", call.tree, [arg.name]])
+            if times_assigned > 1:
+                messages.append(["W3005", call.tree, [arg.name]])
 
         return messages
 
