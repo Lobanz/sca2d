@@ -106,11 +106,6 @@ class ScadDef:
         # Doc string for this class
         self.docs = None
 
-    @property
-    def arg_definition(self):
-        """The parameters in the definition, as Variables, or a CustomArgDef."""
-        return self._arg_definition
-
     def check_call(self, call):
         """
         For a given module call check if input arguments are defined appropriately.

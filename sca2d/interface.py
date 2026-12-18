@@ -18,6 +18,8 @@ import re
 import sys
 import tempfile
 
+# The stub format. Bump it whenever make_stub's output changes, even within one
+# SCA2D version: a stub is reused while its version, grammar and format match.
 STUB_FORMAT = 1
 
 _HEADER = re.compile(
@@ -118,7 +120,7 @@ def make_stub(scope):
 
 def _params(definition, scad_code):
     params = []
-    for arg in definition.arg_definition:
+    for arg in definition.arguments:
         if arg.is_kwarg:
             params.append(f"{arg.name} = {_default_text(arg.default, scad_code)}")
         else:

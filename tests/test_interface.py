@@ -18,7 +18,7 @@ def _interface_view(scope):
     def params(definition):
         return [
             (arg.name, arg.is_kwarg, arg.default if arg.is_kwarg else None)
-            for arg in definition.arg_definition
+            for arg in definition.arguments
         ]
 
     return {
