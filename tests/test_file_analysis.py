@@ -47,6 +47,11 @@ class FileAnalysisTestCase(unittest.TestCase):
     def test_redefined_builtin_is_not_a_duplicate_import(self):
         """Check a library redefining a builtin module is not reported as a duplicate"""
         filename = os.path.join(self.scadfile_path, "test_redefine_builtin.scad")
+    def test_include_setting_special_vars_is_needed(self):
+        """Check an include that sets top-level special variables is never unneeded"""
+        filename = os.path.join(
+            self.scadfile_path, "test_include_for_special_vars.scad"
+        )
         success, messages = self.analyser.analyse_file(
             filename, ignore_list=DOCS_IGNORE_LIST
         )
