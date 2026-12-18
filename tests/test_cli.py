@@ -147,3 +147,53 @@ class SharedParseTestCase(unittest.TestCase):
                 main(tuple(users))
         self.assertEqual(parsed.count(os.path.realpath(lib)), 1)
         self.assertEqual(len(parsed), 3)
+
+
+class FailOnWarningsTestCase(unittest.TestCase):
+    """The exit status with and without --fail-on-warnings"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.warning_file = os.path.join(self._tmp.name, "warning.scad")
+        with open(self.warning_file, "w", encoding="utf-8") as scad_file:
+            # Parameter `b` is never used: W2007, a warning and nothing worse.
+            scad_file.write(
+                "// A file with one warning.\nmodule m(a, b) cube(a);\nm(1, 2);\n"
+            )
+        self.clean_file = os.path.join(self._tmp.name, "clean.scad")
+        with open(self.clean_file, "w", encoding="utf-8") as scad_file:
+            scad_file.write(
+                "// A file with no warnings.\nmodule m(a) cube(a);\nm(1);\n"
+            )
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _exit_status(self, *cli_arguments):
+        with unittest.mock.patch("sys.stdout"):
+            try:
+                main(cli_arguments)
+            except SystemExit as exit_info:
+                return exit_info.code
+        return 0
+
+    def test_warning_passes_without_option(self):
+        """Check a warning alone does not fail the run by default"""
+        self.assertEqual(self._exit_status(self.warning_file), 0)
+
+    def test_warning_fails_with_option(self):
+        """Check a warning fails the run with --fail-on-warnings"""
+        self.assertEqual(self._exit_status("--fail-on-warnings", self.warning_file), 1)
+
+    def test_ignored_warning_does_not_fail(self):
+        """Check an ignored warning does not count"""
+        self.assertEqual(
+            self._exit_status(
+                "--fail-on-warnings", "--ignore=W2007", self.warning_file
+            ),
+            0,
+        )
+
+    def test_clean_file_passes_with_option(self):
+        """Check info messages alone do not fail the run"""
+        self.assertEqual(self._exit_status("--fail-on-warnings", self.clean_file), 0)

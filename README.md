@@ -88,6 +88,12 @@ SCA2D reads every file you `use` or `include`, to know what it defines, but repo
 
 A library file is one inside an `OPENSCADPATH` folder or an OpenSCAD library folder. That is decided by where the file is, so a library's files that include each other by relative path all count. Calls to your own code are still checked in full, and so are the other call checks on library calls, such as a misspelled keyword (W3003). Only the call-check codes W3001 to W3005 can be listed.
 
+**To fail on warnings as well as errors**, for example in a CI gate, run:
+
+    sca2d --fail-on-warnings dir_path
+
+SCA2D exits with status 1 when it reports an error. With this option it also exits with status 1 when it reports a warning. Codes left out with `--ignore` or `--library-ignore` do not count, and info and deprecation messages never fail the run.
+
 If you wish to inspect the parse tree that SCA2D generates and then uses you can instead run:
 
     sca2d --output-tree filename.scad
