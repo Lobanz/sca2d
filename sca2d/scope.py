@@ -692,6 +692,12 @@ class SequentialControlScope(ControlScope):
         super().__init__(tree, parent, preassigned_vars=None)
 
     def _parse_scope(self, overload_tree=None):
+        if overload_tree is not None:
+            # A block nested in the body, such as a modified call (`%cube();`) or a
+            # bare `{}`: parse it as statements. Starting again from the assignments
+            # here would recurse without end.
+            super()._parse_scope(overload_tree)
+            return
         control_assign_list = self._tree.children[0].children
         internal_let_scope = self._tree.children[1]
         # First parse the assignments list
