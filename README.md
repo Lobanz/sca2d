@@ -6,7 +6,8 @@
 > copy is modified from upstream `master` at c99563a, with changes made since
 > 2026-12-18 so SCA2D works on current OpenSCAD development snapshots and on
 > BOSL2. Each change is on its own branch, has an issue in this repository,
-> and is meant to go upstream. [FORK.md](FORK.md) explains how the fork is
+> and is meant to go upstream. The fork is maintained for a private project's
+> needs, without promises of support. [FORK.md](FORK.md) explains how it is
 > kept. Like upstream, it is licensed under the GNU GPL v3
 > ([LICENSE](LICENSE)). The rest of this README is upstream's, plus notes on
 > the options the fork adds.

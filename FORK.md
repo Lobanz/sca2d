@@ -3,7 +3,9 @@
 A fork of [SCA2D](https://gitlab.com/bath_open_instrumentation_group/sca2d),
 the OpenSCAD static analyser, kept so SCA2D works on current OpenSCAD
 development snapshots and on BOSL2. Every change here is meant to go upstream;
-the fork exists until upstream has them.
+the fork exists until upstream has them. It is maintained for a private
+project's needs, without promises of support: issues are read, but fixes
+follow that project's needs.
 
 ## Branches
 
