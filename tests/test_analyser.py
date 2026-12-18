@@ -391,9 +391,9 @@ class AnalyserTestCase(unittest.TestCase):
         """Check a module-level let can be followed by assert or echo module calls"""
         snippets = [
             "module m() let(a = 1) assert(a > 0) cube(a);",
-            "module m() let(a = 1) let(b = 2) assert(a < b, \"x\") cube(a);",
+            'module m() let(a = 1) let(b = 2) assert(a < b, "x") cube(a);',
             "module m() let(a = 1) echo(a) cube(a);",
-            "x = let(a = 1) assert(a > 0, \"x\") a;",
+            'x = let(a = 1) assert(a > 0, "x") a;',
         ]
         for snippet in snippets:
             with self.subTest(snippet=snippet):
