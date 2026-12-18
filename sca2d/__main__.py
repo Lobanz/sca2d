@@ -75,6 +75,14 @@ def parse_args(cli_arguments=None):
         ),
         default="",
     )
+    parser.add_argument(
+        "--fail-on-warnings",
+        help=(
+            "Exit with status 1 if any warning is reported, not only on errors. "
+            "Ignored codes do not count; info and deprecation messages never fail."
+        ),
+        action="store_true",
+    )
     return parser.parse_args(cli_arguments)
 
 
@@ -153,6 +161,9 @@ def main(cli_arguments=None):
             json.dump(gitlab_summary(all_messages), json_file)
 
     if (message_summary.fatal + message_summary.error) > 0:
+        sys.exit(1)
+    if args.fail_on_warnings and message_summary.warning > 0:
+        print(f"Failing on {message_summary.warning} warning(s) (--fail-on-warnings).")
         sys.exit(1)
 
 

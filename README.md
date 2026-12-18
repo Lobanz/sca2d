@@ -57,6 +57,12 @@ This will also print any code messages to the screen.
 
 Additionally the `--project` option can be used to set a project name for the documentation.
 
+**To fail on warnings as well as errors**, for example in a CI gate, run:
+
+    sca2d --fail-on-warnings dir_path
+
+SCA2D exits with status 1 when it reports an error. With this option it also exits with status 1 when it reports a warning. Codes left out with `--ignore` or `--library-ignore` do not count, and info and deprecation messages never fail the run.
+
 If you wish to inspect the parse tree that SCA2D generates and then uses you can instead run:
 
     sca2d --output-tree filename.scad
