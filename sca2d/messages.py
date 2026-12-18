@@ -157,12 +157,21 @@ class Message:
         return self.code.startswith("F")
 
     @property
+    def _position(self):
+        """
+        The object carrying this message's position: a parse tree's meta, or
+        the lark Token itself when a check raised the message on a token.
+        """
+        meta = getattr(self.tree, "meta", None)
+        return self.tree if meta is None else meta
+
+    @property
     def line(self):
         """
         The line in the code where the a check raised this message.
         """
 
-        return self.tree.meta.line
+        return self._position.line
 
     @property
     def column(self):
@@ -170,7 +179,7 @@ class Message:
         The column on Message.line of the code where the a check raised this message.
         """
 
-        return self.tree.meta.column
+        return self._position.column
 
     @property
     def raw_message(self):
@@ -225,6 +234,8 @@ MESSAGES = {
     "E2001": "Variable `%s` used but never defined.",
     "E2002": "Module `%s` used but never defined.",
     "E2003": "Function `%s` used but never defined.",
+    # E2004 is no longer raised: objects allow attribute access by any key.
+    # The code stays known so existing --ignore lists remain valid.
     "E2004": "Attribute style indexing can only use `.x`, `.y` or `.z`",
     "E3001": (
         "Cannot read file `%s` due to syntax error:%s\n[%s]\nIf you believe"

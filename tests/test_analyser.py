@@ -322,16 +322,15 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
 
-    def test_invalid_attributes(self):
-        """Check that an error is thrown for any attribute that is not .x .y or .z"""
-        snippets = ["a = [1,2,3];b=a.d;"]
+    def test_object_attributes(self):
+        """Check any attribute name is accepted: objects allow member access by key"""
+        snippets = ["function f(c) = c.eps;", "function g() = 1;\nb = g().d;"]
         for snippet in snippets:
             success, messages = self.analyser.analyse_code(
                 snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
             )
             self.assertEqual(success, 1)
-            self.assertEqual(len(messages), 1)
-            self.assertEqual(messages[0].code, "E2004")
+            self.assertEqual(len(messages), 0)
 
     def test_function_literal(self):
         """Check that a function literal can be declared and used"""
