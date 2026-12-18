@@ -44,6 +44,17 @@ class FileAnalysisTestCase(unittest.TestCase):
         self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0].code, "W1001")
 
+    def test_include_setting_special_vars_is_needed(self):
+        """Check an include that sets top-level special variables is never unneeded"""
+        filename = os.path.join(
+            self.scadfile_path, "test_include_for_special_vars.scad"
+        )
+        success, messages = self.analyser.analyse_file(
+            filename, ignore_list=DOCS_IGNORE_LIST
+        )
+        self.assertEqual(success, 1)
+        self.assertEqual([m.code for m in messages], [])
+
     def test_docs(self):
         """Check that a file with no scad code warns"""
         filename = os.path.join(self.scadfile_path, "test_docs.scad")

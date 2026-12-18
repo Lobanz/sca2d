@@ -352,7 +352,12 @@ class OuterScope(ScopeContents):
         if file_included and not file_needed:
             for var in all_def_var:
                 if var.included_by is file_scope:
-                    if var in all_var_use:
+                    # Special variables are dynamically scoped: a top-level
+                    # $variable set by an included file is read by modules
+                    # called from this file, which can't be traced statically.
+                    # BOSL2 must be included this way by any file whose calls
+                    # reach it, even through a used file.
+                    if var in all_var_use or var.name.startswith("$"):
                         file_needed = True
                         continue
         return file_needed
