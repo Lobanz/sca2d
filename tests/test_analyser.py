@@ -333,6 +333,34 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(len(messages), 1)
             self.assertEqual(messages[0].code, "E2004")
 
+    def test_modified_call_in_for_and_let(self):
+        """Check a modified call or bare block in a for or let body is analysed"""
+        # The bare block is reported as pointless, which shows it was reached.
+        cases = [
+            ("for (i = [1:2]) %cube(i);", []),
+            ("for (i = [1:2]) #cube(i);", []),
+            ("intersection_for (i = [1:2]) !cube(i);", []),
+            ("let (a = 1) *cube(a);", []),
+            ("for (i = [1:2]) { cube(i); %sphere(i); }", []),
+            ("for (i = [1:2]) { cube(i); { sphere(i); } }", ["I0002"]),
+        ]
+        for snippet, expected in cases:
+            with self.subTest(snippet=snippet):
+                success, messages = self.analyser.analyse_code(
+                    snippet, ignore_list=DOCS_IGNORE_LIST + ["I0003"]
+                )
+                self.assertEqual(success, 1)
+                self.assertEqual([m.code for m in messages], expected)
+
+    def test_modified_call_in_for_tracks_variables(self):
+        """Check variables used in a modified call in a for body are still checked"""
+        snippet = "for (i = [1:2]) %cube(j);"
+        success, messages = self.analyser.analyse_code(
+            snippet, ignore_list=DOCS_IGNORE_LIST + ["I0003"]
+        )
+        self.assertEqual(success, 1)
+        self.assertEqual(sorted(m.code for m in messages), ["E2001", "W2007"])
+
     def test_function_literal(self):
         """Check that a function literal can be declared and used"""
         snippet = "double = function(x) x*2;echo(double(3));"
