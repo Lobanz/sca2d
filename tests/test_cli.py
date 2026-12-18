@@ -44,21 +44,40 @@ class IgnoreTestCase(unittest.TestCase):
         """Tests no ignores passed correctly for single file"""
         main((self.test_file,))
         self.analyser.analyse_file.assert_called_once_with(
-            self.test_file, output_tree=False, ignore_list=[]
+            self.test_file,
+            output_tree=False,
+            ignore_list=[],
+            library_ignore_list=[],
         )
 
     def test_single_on_file(self):
         """Tests single ignore is passed for single file"""
         main((self.test_file, "--ignore", "W1003"))
         self.analyser.analyse_file.assert_called_once_with(
-            self.test_file, output_tree=False, ignore_list=["W1003"]
+            self.test_file,
+            output_tree=False,
+            ignore_list=["W1003"],
+            library_ignore_list=[],
         )
 
     def test_multi_on_file(self):
         """Tests multiple ignores split and passed for single file"""
         main((self.test_file, "--ignore", "W1003,E2004"))
         self.analyser.analyse_file.assert_called_once_with(
-            self.test_file, output_tree=False, ignore_list=["E2004", "W1003"]
+            self.test_file,
+            output_tree=False,
+            ignore_list=["E2004", "W1003"],
+            library_ignore_list=[],
+        )
+
+    def test_library_ignore_on_file(self):
+        """Tests library ignores are split and passed for single file"""
+        main((self.test_file, "--library-ignore", "W3004,W3002"))
+        self.analyser.analyse_file.assert_called_once_with(
+            self.test_file,
+            output_tree=False,
+            ignore_list=[],
+            library_ignore_list=["W3002", "W3004"],
         )
 
     def test_passed_for_dir(self):

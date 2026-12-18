@@ -161,12 +161,16 @@ class ScopeContents:
         ]
         return var_lists
 
-    def _record_message(self, code, tree, args=None):
+    def _record_message(self, code, tree, args=None, definition=None):
         """
-        Appends a message to self._messages.
+        Appends a message to self._messages. `definition` is the module or
+        function definition a call was checked against, for call-check messages.
         """
         if code not in self._this_scope_disabled_messages:
-            self.messages.append(Message(self.filename, code, tree, args))
+            message = Message(self.filename, code, tree, args)
+            if definition is not None:
+                message.definition_filename = definition.filename
+            self.messages.append(message)
 
     def _parse_scope(self, overload_tree=None):
         """This function should be able to parse all rules in `_terminated_statements`
@@ -293,7 +297,9 @@ class ScopeContents:
                 module_scope, parent=self, preassigned_vars=module_vars
             )
             self._internal_scopes.append(scope)
-        module_def = ModuleDef(name, module_vars, mod_def_tree, scope)
+        module_def = ModuleDef(
+            name, module_vars, mod_def_tree, scope, filename=self.filename
+        )
         self._defined_modules.append(module_def)
 
     def _parse_function_definition(self, func_def_tree):
@@ -307,7 +313,9 @@ class ScopeContents:
                 function_scope, parent=self, preassigned_vars=func_vars
             )
             self._internal_scopes.append(scope)
-        function_def = FunctionDef(name, func_vars, func_def_tree, scope)
+        function_def = FunctionDef(
+            name, func_vars, func_def_tree, scope, filename=self.filename
+        )
         self._defined_functions.append(function_def)
 
     def _parse_module_call(self, mod_call_tree):
@@ -582,7 +590,7 @@ class ScopeContents:
                 mod_def = all_mod_defs[all_mod_defs.index(mod_call)]
                 messages = mod_def.check_call(mod_call)
                 for message in messages:
-                    self._record_message(*message)
+                    self._record_message(*message, definition=mod_def)
             else:
                 self._record_message("E2002", mod_call.tree, [mod_call.name])
             if mod_call.has_implicit_scope:
@@ -602,7 +610,7 @@ class ScopeContents:
                 func_def = all_func_defs[all_func_defs.index(func_call)]
                 messages = func_def.check_call(func_call)
                 for message in messages:
-                    self._record_message(*message)
+                    self._record_message(*message, definition=func_def)
             else:
                 if func_call not in all_var_defs:
                     self._record_message("E2003", func_call.tree, [func_call.name])

@@ -126,6 +126,9 @@ class Message:
         self.filename = filename
         self.code = code
         self.tree = tree
+        # For a call checked against a definition (CALL_CHECK_CODES): the file
+        # that definition is in. None otherwise, and for built-in definitions.
+        self.definition_filename = None
         expected_args = self.raw_message.count("%s")
         if expected_args == 0:
             if args != []:
@@ -209,6 +212,9 @@ class Message:
                 msg = Fore.YELLOW + msg + Style.RESET_ALL
         return msg
 
+
+# The codes raised when a call is checked against the definition it calls.
+CALL_CHECK_CODES = ("W3001", "W3002", "W3003", "W3004", "W3005")
 
 MESSAGES = {
     "F0001": (

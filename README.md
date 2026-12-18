@@ -57,6 +57,12 @@ This will also print any code messages to the screen.
 
 Additionally the `--project` option can be used to set a project name for the documentation.
 
+**To check calls into libraries with different conventions.** SCA2D treats a parameter without a default as required and reports a call that leaves it out (W3002, W3004). Some libraries, BOSL2 among them, leave many parameters without defaults on purpose and treat them as optional. To skip chosen call checks only for calls to modules and functions defined in library files, run:
+
+    sca2d --library-ignore=W3002,W3004 dir_path
+
+A library file is one inside an `OPENSCADPATH` folder or an OpenSCAD library folder. That is decided by where the file is, so a library's files that include each other by relative path all count. Calls to your own code are still checked in full, and so are the other call checks on library calls, such as a misspelled keyword (W3003). Only the call-check codes W3001 to W3005 can be listed.
+
 If you wish to inspect the parse tree that SCA2D generates and then uses you can instead run:
 
     sca2d --output-tree filename.scad

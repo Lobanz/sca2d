@@ -97,12 +97,16 @@ class ScadDef:
     A base class for ModuleDef and FunctionDef
     """
 
-    def __init__(self, name, arg_definition, tree, scope, included_by=None):
+    def __init__(
+        self, name, arg_definition, tree, scope, included_by=None, filename=None
+    ):
         self.name = name
         self._arg_definition = arg_definition
         self.tree = tree
         self.scope = scope
         self.included_by = included_by
+        # The file this is defined in; None for built-in definitions.
+        self.filename = filename
         # Doc string for this class
         self.docs = None
 
