@@ -82,6 +82,12 @@ Additionally the `--project` option can be used to set a project name for the do
 
 SCA2D reads every file you `use` or `include`, to know what it defines, but reports nothing from inside it. With this option it reads such a file through an *interface stub*: a small OpenSCAD file holding the file's `use` and `include` lines, variable names and module and function signatures, without their bodies. Stubs are made on the first run and kept in your user cache folder (`~/.cache/sca2d/interfaces` on Linux, following `XDG_CACHE_HOME`; `~/Library/Caches/sca2d/interfaces` on macOS; `%LOCALAPPDATA%\sca2d\Cache\interfaces` on Windows). A stub records the content, SCA2D version and grammar it was made from, and is only used while they still match, so editing a library or upgrading SCA2D never gives stale results. The files you name for analysis are always analysed in full. The findings are the same with and without the option. The folder can be deleted at any time.
 
+**To check calls into libraries with different conventions.** SCA2D treats a parameter without a default as required and reports a call that leaves it out (W3002, W3004). Some libraries, BOSL2 among them, leave many parameters without defaults on purpose and treat them as optional. To skip chosen call checks only for calls to modules and functions defined in library files, run:
+
+    sca2d --library-ignore=W3002,W3004 dir_path
+
+A library file is one inside an `OPENSCADPATH` folder or an OpenSCAD library folder. That is decided by where the file is, so a library's files that include each other by relative path all count. Calls to your own code are still checked in full, and so are the other call checks on library calls, such as a misspelled keyword (W3003). Only the call-check codes W3001 to W3005 can be listed.
+
 If you wish to inspect the parse tree that SCA2D generates and then uses you can instead run:
 
     sca2d --output-tree filename.scad

@@ -7,7 +7,7 @@ from lark import Lark
 from lark.exceptions import LarkError
 from sca2d.outerscope import OuterScope, NonFileOuterScope
 from sca2d.scadclasses import UseIncStatment, DummyTree
-from sca2d.utilities import locate_file
+from sca2d.utilities import locate_file, is_library_file
 from sca2d.messages import Message
 from sca2d.interface import InterfaceCache, make_stub
 
@@ -130,7 +130,9 @@ class Analyser:
             return Message(filename, "F0001", DummyTree(), [err_str])
         return tree
 
-    def analyse_file(self, filename, output_tree=False, ignore_list=None):
+    def analyse_file(
+        self, filename, output_tree=False, ignore_list=None, library_ignore_list=None
+    ):
         """
         Run sca2d on the input file analysing all code and printing errors.
         Returns false only on a fatal error, else returns true.
@@ -138,7 +140,9 @@ class Analyser:
         # set defaults before running
 
         scope = self.get_scope_from_file(filename)
-        [success, all_messages] = self.analyse_scope(scope, ignore_list=ignore_list)
+        [success, all_messages] = self.analyse_scope(
+            scope, ignore_list=ignore_list, library_ignore_list=library_ignore_list
+        )
 
         if success and output_tree:
             if filename.endswith(".scad"):
@@ -165,11 +169,13 @@ class Analyser:
         scope = NonFileOuterScope(tree, scad_code)
         return self.analyse_scope(scope, ignore_list=ignore_list)
 
-    def analyse_scope(self, scope, ignore_list=None):
+    def analyse_scope(self, scope, ignore_list=None, library_ignore_list=None):
         """
         Run sca2d on the input scope analysing all code and printing errors.
         Returns 2 variable, the first a boolean on whether it was a
-        success and the second is a list of all messages
+        success and the second is a list of all messages.
+        Messages with a code in `library_ignore_list` are dropped when they
+        report a call to a definition in a library file (see is_library_file).
         """
         if isinstance(scope, Message):
             # Functions that get the scope may also return a fatal error
@@ -188,6 +194,12 @@ class Analyser:
         else:
             raise TypeError("ignore_list should be None or a List.")
 
+        if library_ignore_list:
+            messages = [
+                message
+                for message in messages
+                if not _is_ignored_library_call(message, library_ignore_list)
+            ]
         return True, messages
 
     def get_scope_from_file(self, file_reference):
@@ -212,3 +224,11 @@ class Analyser:
         if filename in self._parsed_files:
             return self._parsed_files[filename]
         return self._parse_file(filename)
+
+
+def _is_ignored_library_call(message, library_ignore_list):
+    return (
+        message.code in library_ignore_list
+        and message.definition_filename is not None
+        and is_library_file(message.definition_filename)
+    )

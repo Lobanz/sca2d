@@ -5,7 +5,13 @@ import sys
 import argparse
 import json
 from sca2d import Analyser
-from sca2d.messages import print_messages, count_messages, gitlab_summary, MESSAGES
+from sca2d.messages import (
+    print_messages,
+    count_messages,
+    gitlab_summary,
+    MESSAGES,
+    CALL_CHECK_CODES,
+)
 from sca2d.docs import Documentation
 from sca2d.interface import default_cache_dir
 
@@ -15,6 +21,17 @@ def _parse_ignore_arg(ignore_str):
     assert to_ignore.issubset(MESSAGES), (
         f"'--ignore' contains unknown message codes: {to_ignore - set(MESSAGES)}"
     )
+    return sorted(to_ignore)
+
+
+def _parse_library_ignore_arg(ignore_str):
+    to_ignore = set(filter(None, ignore_str.split(",")))
+    not_call_checks = to_ignore - set(CALL_CHECK_CODES)
+    if not_call_checks:
+        raise argparse.ArgumentTypeError(
+            f"only call-check codes ({', '.join(CALL_CHECK_CODES)}) can be "
+            f"ignored for library calls, not: {', '.join(sorted(not_call_checks))}"
+        )
     return sorted(to_ignore)
 
 
@@ -90,12 +107,27 @@ def parse_args(cli_arguments=None):
         ),
         action="store_true",
     )
+    parser.add_argument(
+        "--library-ignore",
+        type=_parse_library_ignore_arg,
+        help=(
+            "Comma-separated list of call-check codes "
+            f"({', '.join(CALL_CHECK_CODES)}) to ignore when the module or "
+            "function called is defined in a library file: one inside an "
+            "OPENSCADPATH folder or an OpenSCAD library folder. Calls to your "
+            "own code are still checked. example: --library-ignore=W3002,W3004"
+        ),
+        default="",
+    )
     return parser.parse_args(cli_arguments)
 
 
 def _run_on_file(filename, args, analyser):
     [parsed, all_messages] = analyser.analyse_file(
-        filename, output_tree=args.output_tree, ignore_list=args.ignore
+        filename,
+        output_tree=args.output_tree,
+        ignore_list=args.ignore,
+        library_ignore_list=args.library_ignore,
     )
     print_messages(all_messages, filename, args.colour, args.debug)
     return [parsed, all_messages]
@@ -117,7 +149,10 @@ def _run_on_dir(dir_name, args, analyser):
     scad_files = _get_all_scad_files(dir_name)
     for scad_filename in scad_files:
         [file_parsed, file_messages] = analyser.analyse_file(
-            scad_filename, output_tree=args.output_tree, ignore_list=args.ignore
+            scad_filename,
+            output_tree=args.output_tree,
+            ignore_list=args.ignore,
+            library_ignore_list=args.library_ignore,
         )
         print_messages(file_messages, scad_filename, args.colour, args.debug)
         parsed = parsed and file_parsed

@@ -262,6 +262,26 @@ def openscadpath():
     return [os.path.expanduser(path) for path in paths]
 
 
+def is_library_file(filename):
+    """
+    True if `filename` is inside a folder OpenSCAD searches for libraries:
+    an OPENSCADPATH entry or a library folder. This goes by where the file is,
+    not how it was reached, so a library's files that include each other by
+    relative path all count.
+    """
+    real_file = os.path.realpath(filename)
+    # An empty OPENSCADPATH entry would otherwise mean the current directory.
+    for lib_dir in [path for path in openscadpath() + library_path() if path]:
+        real_dir = os.path.realpath(lib_dir)
+        try:
+            if os.path.commonpath([real_file, real_dir]) == real_dir:
+                return True
+        except ValueError:
+            # Paths on different Windows drives have no common path.
+            continue
+    return False
+
+
 def locate_file(use_inc_statement):
     """
     Locate the used/included file from the input use/include statement.
