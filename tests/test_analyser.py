@@ -413,6 +413,25 @@ class AnalyserTestCase(unittest.TestCase):
                 self.assertEqual(success, 1)
                 self.assertEqual([m.code for m in messages], [])
 
+    def test_invalid_attribute_on_list_literal(self):
+        """Check E2004 is raised for an attribute other than .x .y or .z on a list literal"""
+        snippet = "b = [1, 2, 3].d;"
+        success, messages = self.analyser.analyse_code(
+            snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
+        self.assertEqual(success, 1)
+        self.assertEqual([m.code for m in messages], ["E2004"])
+        self.assertEqual((messages[0].line, messages[0].column), (1, 15))
+
+    def test_valid_attribute_on_list_literal(self):
+        """Check .x .y and .z on a list literal raise nothing"""
+        snippet = "b = [1, 2, 3].y;"
+        success, messages = self.analyser.analyse_code(
+            snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
+        self.assertEqual(success, 1)
+        self.assertEqual(len(messages), 0)
+
     def test_function_literal(self):
         """Check that a function literal can be declared and used"""
         snippet = "double = function(x) x*2;echo(double(3));"

@@ -6,6 +6,7 @@ sca2d to analyse the scad code.
 import os
 from copy import copy
 import re
+from lark import Tree
 from sca2d.scope import ScopeContents
 from sca2d import utilities
 from sca2d.scadclasses import (
@@ -278,6 +279,7 @@ class OuterScope(ScopeContents):
         self._check_pointless_termination()
         self._check_pointless_scope()
         self._check_complexity()
+        self._check_invalid_attributes()
         self._check_definitions(analyser)
         self._check_globals()
         self._check_whitespace()
@@ -477,6 +479,23 @@ class OuterScope(ScopeContents):
             complexity = utilities.estimate_complexity(tree)
             if complexity >= 10:
                 self._record_message("I1002", tree, [complexity])
+
+    def _check_invalid_attributes(self):
+        """
+        Raise E2004 for an attribute other than .x, .y or .z on a list literal.
+        Objects allow any attribute, and without type information SCA2D cannot
+        tell an object from a vector, so only a visible list literal is checked.
+        """
+        attr_trees = utilities.get_all_matching_subtrees(
+            self._tree, "element_attribute"
+        )
+        for attr_tree in attr_trees:
+            element, attribute = attr_tree.children
+            if not (isinstance(element, Tree) and element.data == "list"):
+                continue
+            token = attribute.children[0]
+            if token.value not in ["x", "y", "z"]:
+                self._record_message("E2004", token)
 
     def _check_duplicate_external_defs(self, all_def_var, all_def_mod, all_def_func):
         warnings = ["W2010", "W2011", "W2012"]
