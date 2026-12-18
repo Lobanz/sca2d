@@ -234,6 +234,8 @@ MESSAGES = {
     "E2001": "Variable `%s` used but never defined.",
     "E2002": "Module `%s` used but never defined.",
     "E2003": "Function `%s` used but never defined.",
+    # E2004 is no longer raised: objects allow attribute access by any key.
+    # The code stays known so existing --ignore lists remain valid.
     "E2004": "Attribute style indexing can only use `.x`, `.y` or `.z`",
     "E3001": (
         "Cannot read file `%s` due to syntax error:%s\n[%s]\nIf you believe"

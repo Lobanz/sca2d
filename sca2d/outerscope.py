@@ -278,7 +278,6 @@ class OuterScope(ScopeContents):
         self._check_pointless_termination()
         self._check_pointless_scope()
         self._check_complexity()
-        self._check_invalid_attributes()
         self._check_definitions(analyser)
         self._check_globals()
         self._check_whitespace()
@@ -470,12 +469,6 @@ class OuterScope(ScopeContents):
             complexity = utilities.estimate_complexity(tree)
             if complexity >= 10:
                 self._record_message("I1002", tree, [complexity])
-
-    def _check_invalid_attributes(self):
-        attrs = utilities.get_all_matching_tokens(self._tree, "ATTRIBUTE")
-        for attr in attrs:
-            if attr.value not in ["x", "y", "z"]:
-                self._record_message("E2004", attr)
 
     def _check_duplicate_external_defs(self, all_def_var, all_def_mod, all_def_func):
         warnings = ["W2010", "W2011", "W2012"]
