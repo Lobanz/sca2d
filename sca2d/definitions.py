@@ -124,7 +124,11 @@ SCAD_FUNCS = [
     ("max", 0, 0),  # Can accept infinite number of args, can't be empty
     ("norm", 1, 0),
     ("cross", 2, 0),
-    ("object", 0, 0),  # Can accept infinite number of args: [object,] [key-val list,] key=value, ...
+    (
+        "object",
+        0,
+        0,
+    ),  # Can accept infinite number of args: [object,] [key-val list,] key=value, ...
     ("has_key", 2, 0),  # args: object, key
     ("fragments", 1, 1),  # Only accepts one arg but this can be r or d.
     ("fontmetrics", 3, 3),  # args: size, font, em
