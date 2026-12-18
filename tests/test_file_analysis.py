@@ -44,6 +44,24 @@ class FileAnalysisTestCase(unittest.TestCase):
         self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0].code, "W1001")
 
+    def test_redefined_builtin_is_not_a_duplicate_import(self):
+        """Check a library redefining a builtin module is not reported as a duplicate"""
+        filename = os.path.join(self.scadfile_path, "test_redefine_builtin.scad")
+        success, messages = self.analyser.analyse_file(
+            filename, ignore_list=DOCS_IGNORE_LIST
+        )
+        self.assertEqual(success, 1)
+        self.assertEqual([m.code for m in messages], [])
+
+    def test_duplicate_import(self):
+        """Check two imports defining the same module are reported"""
+        filename = os.path.join(self.scadfile_path, "test_duplicate_import.scad")
+        success, messages = self.analyser.analyse_file(
+            filename, ignore_list=DOCS_IGNORE_LIST
+        )
+        self.assertEqual(success, 1)
+        self.assertEqual([m.code for m in messages], ["W2011"])
+
     def test_docs(self):
         """Check that a file with no scad code warns"""
         filename = os.path.join(self.scadfile_path, "test_docs.scad")
