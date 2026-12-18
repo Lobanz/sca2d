@@ -333,6 +333,16 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(len(messages), 1)
             self.assertEqual(messages[0].code, "E2004")
 
+    def test_token_message_position(self):
+        """Check a message raised on a token, not a tree, reports its position"""
+        snippet = "a = [1,2,3];\nb = a.d;"
+        _, messages = self.analyser.analyse_code(
+            snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
+        self.assertEqual(len(messages), 1)
+        self.assertEqual((messages[0].line, messages[0].column), (2, 7))
+        self.assertIn("2:7", messages[0].pretty())
+
     def test_function_literal(self):
         """Check that a function literal can be declared and used"""
         snippet = "double = function(x) x*2;echo(double(3));"

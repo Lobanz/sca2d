@@ -157,12 +157,21 @@ class Message:
         return self.code.startswith("F")
 
     @property
+    def _position(self):
+        """
+        The object carrying this message's position: a parse tree's meta, or
+        the lark Token itself when a check raised the message on a token.
+        """
+        meta = getattr(self.tree, "meta", None)
+        return self.tree if meta is None else meta
+
+    @property
     def line(self):
         """
         The line in the code where the a check raised this message.
         """
 
-        return self.tree.meta.line
+        return self._position.line
 
     @property
     def column(self):
@@ -170,7 +179,7 @@ class Message:
         The column on Message.line of the code where the a check raised this message.
         """
 
-        return self.tree.meta.column
+        return self._position.column
 
     @property
     def raw_message(self):
