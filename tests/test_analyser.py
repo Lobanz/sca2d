@@ -530,10 +530,10 @@ class AnalyserTestCase(unittest.TestCase):
     def test_snapshot_builtins(self):
         """Check builtins added in OpenSCAD development snapshots are known"""
         snippets = [
-            "o = object(a = 1); echo(has_key(o, \"a\"), is_object(o));",
+            'o = object(a = 1); echo(has_key(o, "a"), is_object(o));',
             "echo(is_function(function (x) x));",
             "echo(fragments(r = 5));",
-            "echo(fontmetrics(size = 10), textmetrics(\"a\", size = 10));",
+            'echo(fontmetrics(size = 10), textmetrics("a", size = 10));',
             "fill() { square(1); }",
             "echo($vpf, $parent_modules);",
         ]
