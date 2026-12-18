@@ -7,6 +7,7 @@ import json
 from sca2d import Analyser
 from sca2d.messages import print_messages, count_messages, gitlab_summary, MESSAGES
 from sca2d.docs import Documentation
+from sca2d.interface import default_cache_dir
 
 
 def _parse_ignore_arg(ignore_str):
@@ -75,6 +76,16 @@ def parse_args(cli_arguments=None):
         ),
         default="",
     )
+    parser.add_argument(
+        "--cache-unlinted-interfaces",
+        help=(
+            "Read each used or included file through a cached interface stub "
+            "(its signatures, without bodies) instead of parsing it in full "
+            "on every run. Files named for analysis are still parsed in full. "
+            f"Stubs are kept in {default_cache_dir()}."
+        ),
+        action="store_true",
+    )
     return parser.parse_args(cli_arguments)
 
 
@@ -135,7 +146,11 @@ def main(cli_arguments=None):
     analysis to the screen
     """
     args = parse_args(cli_arguments)
-    analyser = Analyser(verbose=args.verbose)
+    if args.cache_unlinted_interfaces:
+        cache_dir = default_cache_dir()
+    else:
+        cache_dir = None
+    analyser = Analyser(verbose=args.verbose, interface_cache_dir=cache_dir)
     if os.path.isfile(args.file_or_dir_name):
         [_, all_messages] = _run_on_file(args, analyser)
 

@@ -9,6 +9,7 @@ from sca2d.outerscope import OuterScope, NonFileOuterScope
 from sca2d.scadclasses import UseIncStatment, DummyTree
 from sca2d.utilities import locate_file
 from sca2d.messages import Message
+from sca2d.interface import InterfaceCache, make_stub
 
 
 class ScadParser:
@@ -41,9 +42,19 @@ class Analyser:
     code problems.
     """
 
-    def __init__(self, verbose=False):
+    def __init__(self, verbose=False, interface_cache_dir=None):
+        """
+        With `interface_cache_dir` set, a file reached through `use` or `include`
+        is read through its interface stub, kept in that folder, instead of
+        being parsed in full. Files named for analysis are always parsed in full.
+        """
         self._parser = ScadParser()
         self._parsed_files = {}
+        self._interface_scopes = {}
+        if interface_cache_dir is None:
+            self._interface_cache = None
+        else:
+            self._interface_cache = InterfaceCache(interface_cache_dir)
         self._verbose = verbose
 
     def _parse_file(self, filename):
@@ -65,6 +76,47 @@ class Analyser:
             return tree
         self._parsed_files[filename] = OuterScope(tree, scad_code, filename)
         return self._parsed_files[filename]
+
+    def _get_interface_scope(self, filename):
+        """
+        The OuterScope of the interface stub of a used or included file. The stub
+        comes from the cache, or is made from a full parse and then cached. The
+        stub is what is returned either way, so a first run and a cached run
+        analyse the same thing. A file that cannot be read or parsed gives the
+        same message as without the cache, and nothing is cached.
+        """
+        if filename in self._interface_scopes:
+            return self._interface_scopes[filename]
+        try:
+            with open(filename, "r") as file_obj:
+                scad_code = file_obj.read()
+        except (OSError, IOError):
+            return Message(filename, "F0002", DummyTree())
+        stub = self._interface_cache.get(filename, scad_code)
+        if stub is None:
+            tree = self._parse_code(scad_code, filename)
+            if isinstance(tree, Message):
+                return tree
+            full_scope = OuterScope(tree, scad_code, filename)
+            try:
+                stub = make_stub(full_scope)
+            except ValueError as error:
+                if self._verbose:
+                    print(f"not caching the interface of {filename}: {error}")
+                self._interface_scopes[filename] = full_scope
+                return full_scope
+            try:
+                self._interface_cache.put(filename, scad_code, stub)
+            except OSError as error:
+                if self._verbose:
+                    print(f"cannot cache the interface of {filename}: {error}")
+        elif self._verbose:
+            print(f"reading the cached interface of {filename}")
+        # The stub's scope takes the source's name, so relative use and include
+        # paths resolve, and messages name it, exactly as for the source.
+        scope = OuterScope(self._parser.parse(stub), stub, filename)
+        self._interface_scopes[filename] = scope
+        return scope
 
     def _parse_code(self, scad_code, filename="INPUT_CODE"):
         """
@@ -149,6 +201,8 @@ class Analyser:
             filename = file_reference
         elif isinstance(file_reference, UseIncStatment):
             filename = locate_file(file_reference)
+            if self._interface_cache is not None:
+                return self._get_interface_scope(filename)
         else:
             raise TypeError(
                 "Analyser.parse_file cannot accept an input of type "

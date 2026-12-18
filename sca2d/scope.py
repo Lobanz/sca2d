@@ -49,6 +49,21 @@ class ScopeContents:
         # Finally parse the scope
         self._parse_scope()
 
+    @property
+    def assigned_vars(self):
+        """The variables assigned directly in this scope, in source order."""
+        return copy(self._assigned_vars)
+
+    @property
+    def defined_modules(self):
+        """The modules defined directly in this scope, in source order."""
+        return copy(self._defined_modules)
+
+    @property
+    def defined_functions(self):
+        """The functions defined directly in this scope, in source order."""
+        return copy(self._defined_functions)
+
     def __str__(self):
         """
         The string representation of the scope is the pretty print with all the
