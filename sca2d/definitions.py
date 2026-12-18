@@ -11,7 +11,9 @@ SCAD_VARS = [
     "$vpr",
     "$vpt",
     "$vpd",
+    "$vpf",
     "$children",
+    "$parent_modules",
     "$preview",
 ]
 
@@ -78,6 +80,7 @@ SCAD_MODS = [
     ("offset", 2, 1),  # Function can either have inputs "r" or "delta, chamfer".
     ("hull", 0, 0),
     ("minkowski", 0, 0),
+    ("fill", 0, 0),
 ]
 
 # NOTE Built-in scad functions seem to ignore keywords for their non-keyword args
@@ -87,6 +90,8 @@ SCAD_FUNCS = [
     ("is_num", 1, 0),
     ("is_string", 1, 0),
     ("is_list", 1, 0),
+    ("is_function", 1, 0),
+    ("is_object", 1, 0),
     ("concat", 0, 0),  # Can accept infinite number of args
     ("lookup", 2, 0),
     ("str", 0, 0),
@@ -119,4 +124,13 @@ SCAD_FUNCS = [
     ("max", 0, 0),  # Can accept infinite number of args, can't be empty
     ("norm", 1, 0),
     ("cross", 2, 0),
+    ("object", 0, 0),  # Can accept infinite number of args: [object,] [key-val list,] key=value, ...
+    ("has_key", 2, 0),  # args: object, key
+    ("fragments", 1, 1),  # Only accepts one arg but this can be r or d.
+    ("fontmetrics", 3, 3),  # args: size, font, em
+    (
+        "textmetrics",
+        10,
+        9,
+    ),  # args: text, size, font, direction, language, script, halign, valign, spacing, em
 ]

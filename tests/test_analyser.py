@@ -527,6 +527,24 @@ class AnalyserTestCase(unittest.TestCase):
         error_codes = [m.code for m in messages if m.code.startswith("E")]
         self.assertEqual(error_codes, [])
 
+    def test_snapshot_builtins(self):
+        """Check builtins added in OpenSCAD development snapshots are known"""
+        snippets = [
+            "o = object(a = 1); echo(has_key(o, \"a\"), is_object(o));",
+            "echo(is_function(function (x) x));",
+            "echo(fragments(r = 5));",
+            "echo(fontmetrics(size = 10), textmetrics(\"a\", size = 10));",
+            "fill() { square(1); }",
+            "echo($vpf, $parent_modules);",
+        ]
+        for snippet in snippets:
+            with self.subTest(snippet=snippet):
+                success, messages = self.analyser.analyse_code(
+                    snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+                )
+                self.assertEqual(success, 1)
+                self.assertEqual([m.code for m in messages], [])
+
     def test_echo_and_assert_as_builtin_module_calls(self):
         """echo() and assert() are built-in modules and must parse as ordinary module
         calls in any statement context without producing spurious analysis errors."""
