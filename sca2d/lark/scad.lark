@@ -42,7 +42,11 @@ for: _for_header _c_scope_or_term
 _for_header: "for" "(" control_assignment_list ")"
 intersection_for: "intersection_for" "(" control_assignment_list ")" _c_scope_or_term
 assign: "assign" "(" control_assignment_list ")" _c_scope_or_term
-let: _let_header _c_scope_or_term
+// The statement let has its own header rule, like lc_if, so the LALR state
+// after its ")" is not shared with let_expr. A shared state would expose
+// expression keywords (ASSERT, ECHO) there and break `let(...) assert(...) x;`.
+let: "let" "(" let_vars ")" _c_scope_or_term
+?let_vars: control_assignment_list
 _let_header: "let" "(" control_assignment_list ")"
 
 _assignment: assigned_var "=" expr
@@ -115,6 +119,7 @@ _meta_element: _element
              | parenth_expr
              | indexed_expr
              | element_attribute
+             | called_expr
 
 _element: number
         | built_in_var
@@ -125,6 +130,15 @@ _element: number
         | iterator
 
 parenth_expr: "(" expr ")"
+// Calling the value of an expression rather than a named function, such as
+// geom[5](anchor) or f(1)(2). A bare name is excluded so `name(...)` stays an
+// ordinary function_call.
+called_expr: _callable "(" _arglist ")"
+_callable: parenth_expr
+         | indexed_expr
+         | element_attribute
+         | function_call
+         | called_expr
 indexed_expr: _meta_element "[" index "]"
 element_attribute: _meta_element "." attribute
 not_expr: "!" atomic_expr
@@ -177,6 +191,7 @@ modifier: "*" -> disable
 
 //list comp expressions take priority so correct version of let is used.
 _expr_or_lcomp_expr: list_comp_expr
+                   | "(" list_comp_expr ")"
                    | expr
 
 
@@ -211,7 +226,10 @@ lc_each: "each" _expr_or_lcomp_expr
 lc_let_expr: _let_header _expr_or_lcomp_expr
 
 //The "c-style" list comprehension for - This one hurts my head!
-c_style_for_assignment: "(" control_assignment_list ";" expr ";" control_assignment_list ")"
+// Either assignment list may be empty, as in for (; i < n; i = i + 1).
+c_style_for_assignment: "(" c_style_init ";" expr ";" c_style_update ")"
+?c_style_init: control_assignment_list |
+?c_style_update: control_assignment_list |
 lc_for_c_style: "for" c_style_for_assignment _expr_or_lcomp_expr
 
 list: "[" [list_item ("," list_item)*] "]"
@@ -243,7 +261,8 @@ include_statement: "include" "<" FILENAME ">"
 FILENAME: /[^>;\x0A]+/
 TERMINATION: ";"
 
-%import common.ESCAPED_STRING
+// OpenSCAD strings may span lines, which common.ESCAPED_STRING does not allow.
+ESCAPED_STRING: /"(?:[^"\\]|\\.)*"/s
 %import common.WS
 COMMENT: /\/\/[^\n]*/
        | /\/\*.*?(\*\/)/s

@@ -332,6 +332,87 @@ class AnalyserTestCase(unittest.TestCase):
             self.assertEqual(success, 1)
             self.assertEqual(len(messages), 0)
 
+    def test_call_on_expression(self):
+        """Check calling the value of an expression, not just a named function"""
+        snippets = [
+            "s = [1, function (v) v * 2];\necho(s[1](3));",
+            "function f(a) = function (b) a + b;\necho(f(1)(2));",
+            "echo((function (x) x)(3));",
+            "g = [[function (x) x]];\necho(g[0][0](1));",
+        ]
+        for snippet in snippets:
+            with self.subTest(snippet=snippet):
+                success, messages = self.analyser.analyse_code(
+                    snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+                )
+                self.assertEqual(success, 1)
+                self.assertEqual([m.code for m in messages], [])
+
+    def test_call_on_expression_tracks_variables(self):
+        """Check variables in the callee and arguments of an expression call are tracked"""
+        snippet = "s = [function (v) v];\necho(s[0](undefined_arg));"
+        success, messages = self.analyser.analyse_code(
+            snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+        )
+        self.assertEqual(success, 1)
+        self.assertEqual([m.code for m in messages], ["E2001"])
+
+    def test_parenthesised_list_comp_element(self):
+        """Check a list comprehension element can be wrapped in parentheses"""
+        snippets = [
+            "l = [[1], 2];\nx = [for (a = l) if (is_list(a)) (each a) else a];",
+            "x = [for (i = [0:2]) (for (j = [0:1]) i + j)];",
+        ]
+        for snippet in snippets:
+            with self.subTest(snippet=snippet):
+                success, messages = self.analyser.analyse_code(
+                    snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+                )
+                self.assertEqual(success, 1)
+                self.assertEqual([m.code for m in messages], [])
+
+    def test_c_style_for_empty_lists(self):
+        """Check a c-style list comprehension for may omit its init or update list"""
+        snippets = [
+            "function f(l) = [for (; is_list(l) && len(l) > 0; l = l[0]) len(l)];",
+            "x = [for (i = 0; i < 3;) i];",
+            "x = [for (i = 0; i < 3; i = i + 1) i];",
+        ]
+        for snippet in snippets:
+            with self.subTest(snippet=snippet):
+                success, messages = self.analyser.analyse_code(
+                    snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001"]
+                )
+                self.assertEqual(success, 1)
+                self.assertEqual([m.code for m in messages], [])
+
+    def test_module_let_then_assert_or_echo(self):
+        """Check a module-level let can be followed by assert or echo module calls"""
+        snippets = [
+            "module m() let(a = 1) assert(a > 0) cube(a);",
+            "module m() let(a = 1) let(b = 2) assert(a < b, \"x\") cube(a);",
+            "module m() let(a = 1) echo(a) cube(a);",
+            "x = let(a = 1) assert(a > 0, \"x\") a;",
+        ]
+        for snippet in snippets:
+            with self.subTest(snippet=snippet):
+                success, messages = self.analyser.analyse_code(
+                    snippet, ignore_list=DOCS_IGNORE_LIST + ["I3001", "I0004"]
+                )
+                self.assertEqual(success, 1)
+                self.assertEqual([m.code for m in messages], [])
+
+    def test_multiline_string(self):
+        """Check a string literal may contain a raw newline"""
+        snippets = ['echo(str("a\nb"));', 'echo("q\\"x\nz");']
+        for snippet in snippets:
+            with self.subTest(snippet=snippet):
+                success, messages = self.analyser.analyse_code(
+                    snippet, ignore_list=DOCS_IGNORE_LIST
+                )
+                self.assertEqual(success, 1)
+                self.assertEqual([m.code for m in messages], [])
+
     def test_function_literal(self):
         """Check that a function literal can be declared and used"""
         snippet = "double = function(x) x*2;echo(double(3));"
