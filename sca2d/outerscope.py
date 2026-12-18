@@ -311,7 +311,10 @@ class OuterScope(ScopeContents):
         for message in defs_and_msgs[3]:
             self.messages.append(message)
 
-        self._check_duplicate_external_defs(all_def_var, all_def_mod, all_def_func)
+        # Only imported definitions can be "defined by multiple imports". A
+        # library redefining a builtin (BOSL2 redefines cube, translate, ...)
+        # is a single import, not a duplicate.
+        self._check_duplicate_external_defs(*defs_and_msgs[:3])
         all_uses = self.propagate_defs_and_use(all_def_var, all_def_mod, all_def_func)
         self._check_if_external_files_needed(analyser, defs_and_msgs[:3], all_uses)
 
