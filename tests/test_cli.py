@@ -118,10 +118,12 @@ class SharedParseTestCase(unittest.TestCase):
                 users.append(os.path.join(tmp, name))
                 with open(users[-1], "w") as user_file:
                     user_file.write("use <shared_lib.scad>\necho(shared_lib_one());\n")
-            with unittest.mock.patch.object(
-                Analyser, "_parse_file", counting_parse_file
-            ), unittest.mock.patch("sca2d.__main__.print"), unittest.mock.patch(
-                "sca2d.__main__.print_messages"
+            with (
+                unittest.mock.patch.object(
+                    Analyser, "_parse_file", counting_parse_file
+                ),
+                unittest.mock.patch("sca2d.__main__.print"),
+                unittest.mock.patch("sca2d.__main__.print_messages"),
             ):
                 main(tuple(users))
         self.assertEqual(parsed.count(os.path.realpath(lib)), 1)
