@@ -460,6 +460,28 @@ class AnalyserTestCase(unittest.TestCase):
         self.assertEqual(success, 1)
         self.assertEqual(sorted(m.code for m in messages), ["E2001", "W2007"])
 
+    def test_call_arguments_checked_whatever_the_count(self):
+        """Check misspelled and repeated arguments are reported even if the count is wrong"""
+        definition = "module m(a, b, c = 1) cube(a + b + c);\n"
+        cases = [
+            # Count passes: unchanged behaviour.
+            ("m(1, 2, cc = 5);", ["W3003"]),
+            ("m(1, bb = 2);", ["W3003", "W3004"]),
+            ("m(1, 2, a = 3);", ["W3005"]),
+            # Too few: the misspelling is still reported; W3004 is not added.
+            ("m(cc = 5);", ["W3002", "W3003"]),
+            # Too many, with a positional past the last parameter.
+            ("m(1, 2, 3, cc = 5);", ["W3001", "W3003"]),
+            ("m(1, 2, 3, a = 5);", ["W3001", "W3005"]),
+        ]
+        for call, expected in cases:
+            with self.subTest(call=call):
+                success, messages = self.analyser.analyse_code(
+                    definition + call, ignore_list=DOCS_IGNORE_LIST
+                )
+                self.assertEqual(success, 1)
+                self.assertEqual(sorted(m.code for m in messages), expected)
+
     def test_function_literal(self):
         """Check that a function literal can be declared and used"""
         snippet = "double = function(x) x*2;echo(double(3));"
