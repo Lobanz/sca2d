@@ -1,5 +1,16 @@
 # SCA2D - Static Code Analysis for SCAD
 
+> **This is a fork.** SCA2D is by Julian Stirling and contributors, developed
+> at <https://gitlab.com/bath_open_instrumentation_group/sca2d> (Bath Open
+> Instrumentation Group on GitLab). All credit for SCA2D belongs there. This
+> copy is modified from upstream `master` at c99563a, with changes made since
+> 2026-12-18 so SCA2D works on current OpenSCAD development snapshots and on
+> BOSL2. Each change is on its own branch, has an issue in this repository,
+> and is meant to go upstream. [FORK.md](FORK.md) explains how the fork is
+> kept. Like upstream, it is licensed under the GNU GPL v3
+> ([LICENSE](LICENSE)). The rest of this README is upstream's, plus notes on
+> the options the fork adds.
+
 ![](identity/SCA2D.png){width=50%}
 
 This is a linter for OpenSCAD. The focus is to properly lex the `.scad` files so that we can test for dangerous code like redefining variable from other scopes.
