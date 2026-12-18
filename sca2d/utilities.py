@@ -257,7 +257,8 @@ def openscadpath():
     path_var = os.environ.get("OPENSCADPATH", None)
     if path_var is None:
         return []
-    paths = path_var.split(os.pathsep)
+    # An empty entry would otherwise resolve against the current directory.
+    paths = [path for path in path_var.split(os.pathsep) if path]
     return [os.path.expanduser(path) for path in paths]
 
 
@@ -273,7 +274,8 @@ def locate_file(use_inc_statement):
     local_file = os.path.normpath(os.path.join(call_dir, required_file))
     if os.path.exists(local_file):
         return local_file
-    for lib_dir in library_path() + openscadpath():
+    # Same order as OpenSCAD: OPENSCADPATH entries first, then the library folders.
+    for lib_dir in openscadpath() + library_path():
         library_file = os.path.normpath(os.path.join(lib_dir, required_file))
         if os.path.exists(library_file):
             return library_file
